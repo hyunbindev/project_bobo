@@ -1,14 +1,11 @@
 import cron from "node-cron";
 
 import { schedulerLogger } from "@/lib/logger";
-import clanMatchSyncJob from "./match/match-sync-job";
 
 const MATCH_SYNC_SCHEDULE = "* * * * *";
 
-export default function schedulerCronJob() {
-  cron.schedule(MATCH_SYNC_SCHEDULE, () => {
-    void clanMatchSyncJob();
-  });
+export default function schedulerCronJob(runMatchSync: () => Promise<void> | undefined) {
+  const task = cron.schedule(MATCH_SYNC_SCHEDULE, runMatchSync);
 
   schedulerLogger.info(
     {
@@ -17,4 +14,5 @@ export default function schedulerCronJob() {
     },
     "Match sync scheduler registered",
   );
+  return task;
 }

@@ -3,27 +3,10 @@ export async function register() {
     return;
   }
 
-  const [
-    { webLogger },
-    { bootstrapDiscord },
-    { default: clanMatchSyncJob },
-    { default: schedulerCronJob },
-  ] = await Promise.all([
-    import("./lib/logger"),
-    import("./lib/discord/bootstrap"),
-    import("./lib/sync/match/match-sync-job"),
-    import("./lib/sync/scheduler"),
-  ]);
+  const { webLogger } = await import("./lib/logger");
 
   webLogger.info(
     { event: "application.instrumentation_registered" },
     "Application instrumentation registered",
   );
-
-  void clanMatchSyncJob();
-  
-  schedulerCronJob();
-
-  
-  void bootstrapDiscord();
 }

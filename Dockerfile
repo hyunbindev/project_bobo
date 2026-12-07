@@ -30,6 +30,14 @@ COPY drizzle ./drizzle
 COPY lib/db/schema ./lib/db/schema
 CMD ["npm", "run", "db:migrate"]
 
+FROM deps AS worker
+ENV NODE_ENV=production
+COPY tsconfig.json ./
+COPY lib ./lib
+COPY scripts/worker.mjs scripts/worker-server-only.cjs ./scripts/
+USER node
+CMD ["node", "--import", "tsx", "scripts/worker.mjs"]
+
 FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production

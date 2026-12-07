@@ -57,9 +57,10 @@ test("app deployment migrates before replacement and leaves DB, Tunnel and obser
   assert.deepEqual(result.calls, [
     "config --quiet",
     'exec -T postgres sh -c pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
-    "build migrate app",
+    "build migrate app worker",
     "run --rm --no-deps migrate",
     "up -d --no-deps --wait --wait-timeout 120 app",
+    "up -d --no-deps --wait --wait-timeout 120 worker",
   ]);
 });
 
@@ -74,6 +75,7 @@ test("app health failure fails deployment and prints app logs", () => {
   const result = deploy("app", "app");
   assert.equal(result.status, 1, result.stderr);
   assert.equal(result.calls.at(-1), "logs --tail=100 app");
+  assert.ok(!result.calls.some((call) => call.endsWith("120 worker")));
 });
 
 test("observability deployment validates its configuration without touching app or migrations", () => {

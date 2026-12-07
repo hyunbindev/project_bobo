@@ -133,14 +133,10 @@ function createDiscordClient() {
     );
   });
 
-  // Docker가 컨테이너를 종료할 때 Gateway 세션도 정상적으로 닫는다.
-  process.once("SIGTERM", () => stopDiscordBot("SIGTERM"));
-  process.once("SIGINT", () => stopDiscordBot("SIGINT"));
-
   return client;
 }
 
-function stopDiscordBot(signal: string) {
+export async function stopDiscordBot(signal: string) {
   const client = runtime.client;
 
   if (!client) {
@@ -151,7 +147,7 @@ function stopDiscordBot(signal: string) {
     { event: "discord.shutdown", signal },
     "Closing Discord bot connection",
   );
-  client.destroy();
   runtime.client = undefined;
   runtime.startPromise = undefined;
+  await client.destroy();
 }

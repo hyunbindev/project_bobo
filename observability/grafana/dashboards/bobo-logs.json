@@ -213,7 +213,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum(count_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"discord.match_win_notification_sent\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"discord.match_win_notification_sent\" [$__range])) or vector(0)",
           "queryType": "instant",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -264,7 +264,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum(count_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"discord.member_nickname_update_failed\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"discord.member_nickname_update_failed\" [$__range])) or vector(0)",
           "queryType": "instant",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -371,7 +371,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum by (category, severity) (count_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"}[5m]))",
+          "expr": "sum by (category, severity) (count_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"}[5m]))",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -427,7 +427,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "avg(avg_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.completed\" | unwrap durationMs | __error__=\"\" [5m]))",
+          "expr": "avg(avg_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.completed\" | unwrap durationMs | __error__=\"\" [5m]))",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -484,7 +484,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum(sum_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.completed\" | unwrap syncedMatchCount | __error__=\"\" [5m]))",
+          "expr": "sum(sum_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.completed\" | unwrap syncedMatchCount | __error__=\"\" [5m]))",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -540,7 +540,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum(count_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.player_api_rate_limited\" [5m])) or vector(0)",
+          "expr": "sum(count_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=\"match_sync.player_api_rate_limited\" [5m])) or vector(0)",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -596,7 +596,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "sum by (event) (count_over_time({project=\"$project\", service_name=\"app\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=~\".*(failed|error).*\" [5m]))",
+          "expr": "sum by (event) (count_over_time({project=\"$project\", service_name=~\"app|worker\", category=~\"$category\", severity=~\"$severity\"} | json | __error__=\"\" | event=~\".*(failed|error).*\" [5m]))",
           "queryType": "range",
           "legendFormat": "{{event}}"
         }
@@ -700,7 +700,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "{project=\"$project\", service_name=\"app\", category=\"discord\", severity=~\"$severity\"} |~ \"${search:raw}\" | json | line_format `{{ if .event }}[{{ .event }}] {{ end }}{{ if .msg }}{{ .msg }}{{ else }}{{ __line__ }}{{ end }}{{ if .code }} (code={{ .code }}){{ end }}{{ if .err_message }} | {{ .err_message }}{{ end }}{{ if .err_stack }}\n{{ .err_stack }}{{ end }}`",
+          "expr": "{project=\"$project\", service_name=~\"app|worker\", category=\"discord\", severity=~\"$severity\"} |~ \"${search:raw}\" | json | line_format `{{ if .event }}[{{ .event }}] {{ end }}{{ if .msg }}{{ .msg }}{{ else }}{{ __line__ }}{{ end }}{{ if .code }} (code={{ .code }}){{ end }}{{ if .err_message }} | {{ .err_message }}{{ end }}{{ if .err_stack }}\n{{ .err_stack }}{{ end }}`",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }
@@ -748,7 +748,7 @@
             "type": "loki",
             "uid": "bobo-loki"
           },
-          "expr": "{project=\"$project\", service_name=\"app\", category=\"scheduler\", severity=~\"$severity\"} |~ \"${search:raw}\" | json | line_format `{{ if .event }}[{{ .event }}] {{ end }}{{ if .msg }}{{ .msg }}{{ else }}{{ __line__ }}{{ end }}{{ if .code }} (code={{ .code }}){{ end }}{{ if .err_message }} | {{ .err_message }}{{ end }}{{ if .err_stack }}\n{{ .err_stack }}{{ end }}`",
+          "expr": "{project=\"$project\", service_name=~\"app|worker\", category=\"scheduler\", severity=~\"$severity\"} |~ \"${search:raw}\" | json | line_format `{{ if .event }}[{{ .event }}] {{ end }}{{ if .msg }}{{ .msg }}{{ else }}{{ __line__ }}{{ end }}{{ if .code }} (code={{ .code }}){{ end }}{{ if .err_message }} | {{ .err_message }}{{ end }}{{ if .err_stack }}\n{{ .err_stack }}{{ end }}`",
           "queryType": "range",
           "legendFormat": "{{service_name}} {{category}} {{severity}}"
         }

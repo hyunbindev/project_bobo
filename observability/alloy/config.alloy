@@ -56,7 +56,7 @@ loki.process "bobo" {
   }
 
   stage.match {
-    selector = "{service_name=\"app\"}"
+    selector = "{service_name=~\"app|worker\"}"
 
     stage.decolorize {}
 

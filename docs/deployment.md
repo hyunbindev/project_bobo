@@ -7,7 +7,7 @@
 | 서비스 | 네트워크 |
 | --- | --- |
 | Cloudflare Tunnel | `bobo_frontend` |
-| Next.js, Grafana | `bobo_frontend`, `bobo_backend` |
+| Next.js, 백그라운드 워커, Grafana | `bobo_frontend`, `bobo_backend` |
 | 마이그레이션, Loki, Alloy | `bobo_backend` |
 | PostgreSQL | `bobo_backend`, `db_access` |
 
@@ -39,7 +39,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 bash scripts/deploy.sh bootstrap
 ```
 
-DB 준비 → 앱/마이그레이션 이미지 빌드 → 마이그레이션 → 앱 준비 확인 → Tunnel 시작 → 관제 준비 확인 순서다.
+DB 준비 → 앱/워커/마이그레이션 이미지 빌드 → 마이그레이션 → 앱 준비 확인 → 워커 시작 → Tunnel 시작 → 관제 준비 확인 순서다.
 최초 실행은 서버에서 수행하며, 일반 앱 배포 워크플로는 DB나 Tunnel을 새로 시작하지 않는다.
 앱과 관제 설정을 함께 읽기 때문에 앱만 배포할 때도 Grafana 환경값이 있어야 한다.
 
@@ -57,14 +57,15 @@ bash scripts/deploy.sh app
 ```
 
 1. 실행 중인 DB가 응답하는지 확인한다.
-2. `migrate`, `app` 이미지만 서버에서 빌드한다. 빌드 중에는 기존 앱이 계속 실행된다.
+2. `migrate`, `app`, `worker` 이미지를 서버에서 빌드한다. 빌드 중에는 기존 앱이 계속 실행된다.
 3. `migrate`를 일회성 컨테이너로 실행한다. 실패하면 앱을 교체하지 않는다.
 4. `app`만 `--no-deps`로 갱신하고 컨테이너의 `/api/health` 검사 성공을 기다린다.
-5. 준비 실패 시 앱 로그를 출력하고 배포를 실패 처리한다. 자동 롤백은 하지 않는다.
+5. 앱이 준비되면 `worker`를 시작한다. 실패한 서비스의 로그를 출력하고 배포를 실패 처리한다. 자동 롤백은 하지 않는다.
 
 PostgreSQL, Cloudflare Tunnel, Loki, Alloy, Grafana는 일반 앱 배포에서 갱신하지 않는다.
 마이그레이션 동안 기존 앱이 실행되므로 스키마 변경은 기존 앱과 호환되도록 배포해야 한다.
-앱 교체 시 잠깐의 중단이 있으며 현재 함께 실행되는 Discord 봇도 재시작된다.
+Discord Gateway와 경기 스케줄러는 `worker`에서 실행한다. 개별 점검 시 두 서비스를 따로 재시작할 수 있다.
+분리 이전 버전으로 수동 롤백할 때는 먼저 `worker`를 중지해 중복 실행을 막는다.
 
 ## 관제 CD
 
@@ -104,7 +105,7 @@ CI가 실행한 마이그레이션 검증은 메타데이터 검사이며 운영
 ```bash
 # 전체 상태 / 서비스별 로그
 bash scripts/compose.sh ps
-bash scripts/compose.sh logs -f app
+bash scripts/compose.sh logs -f app worker
 bash scripts/compose.sh logs -f alloy loki grafana
 
 # Tunnel 설정을 변경했을 때만 별도로 반영

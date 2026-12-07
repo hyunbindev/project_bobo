@@ -15,11 +15,15 @@ require_database() {
 
 deploy_app() {
   require_database
-  compose build migrate app
+  compose build migrate app worker
   # 성공한 경우에만 앱을 교체한다. 실패한 마이그레이션 출력은 배포 로그에 남는다.
   compose run --rm --no-deps migrate
   if ! compose up -d --no-deps --wait --wait-timeout 120 app; then
     compose logs --tail=100 app
+    return 1
+  fi
+  if ! compose up -d --no-deps --wait --wait-timeout 120 worker; then
+    compose logs --tail=100 worker
     return 1
   fi
 }
