@@ -1,0 +1,120 @@
+.recap {
+  --paper: #efe3cb;
+  --ink: #2b2621;
+  --print-red: #9b4031;
+  --muted-ink: #54493b;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 4rem);
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 49% 42%, #fff6e387, transparent 67%),
+    radial-gradient(ellipse at 95% 90%, #b6835736, transparent 58%);
+}
+
+.recap::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: url("/recap/paper-grain.png") repeat;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.recap ::selection {
+  color: var(--ink);
+  background: #c6ad85;
+}
+
+.cover {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  text-align: center;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 0.2em;
+  margin: 0;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: clamp(3.1rem, 13vw, 11.5rem);
+  font-weight: 850;
+  line-height: 0.96;
+  letter-spacing: -0.065em;
+}
+
+.year {
+  color: var(--print-red);
+}
+
+.intro {
+  max-width: 24ch;
+  margin: 0;
+  color: var(--muted-ink);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: clamp(0.94rem, 2vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.55;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title > span {
+    animation: titleIn 550ms ease-out both;
+  }
+
+  .title > .year {
+    animation-delay: 110ms;
+  }
+
+  .typeCharacter {
+    position: relative;
+    animation: typeIn 1ms step-end both;
+  }
+
+  .typeCharacter::after {
+    content: "";
+    position: absolute;
+    inset-block: 0.1em 0.06em;
+    inset-inline-end: -0.08em;
+    border-inline-end: 1px solid var(--print-red);
+    opacity: 0;
+    animation: typeCaret 50ms step-end;
+    animation-delay: inherit;
+  }
+
+  .typeCharacter:last-child::after {
+    animation: blinkCaret 420ms step-end 3;
+    animation-delay: inherit;
+  }
+}
+
+@keyframes titleIn {
+  from { opacity: 0.55; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes typeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes typeCaret {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes blinkCaret {
+  0% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
