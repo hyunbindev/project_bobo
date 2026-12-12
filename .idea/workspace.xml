@@ -4,7 +4,15 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="aa6755aa-f370-4b93-a3ff-fddd3b5f2996" name="변경" comment="" />
+    <list default="true" id="aa6755aa-f370-4b93-a3ff-fddd3b5f2996" name="변경" comment="">
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/recap/2026/battles.sql" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/battles.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/recap/2026/recap-data.ts" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap-data.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/recap/2026/recap-story.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap-story.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/recap/2026/recap.module.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap.module.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/next.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/next.config.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -33,61 +41,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000000001526435" />
-      <entry key="MS500" value="1.0148386527812645" />
-      <entry key="S2" value="1.8798107328548352" />
-      <entry key="S5" value="3.4258511617409666" />
-      <entry key="S10" value="5.345259404925114" />
-      <entry key="S30" value="19.386612504615428" />
-      <entry key="S60" value="46.07429633459108" />
-      <entry key="M2" value="91.31727676081374" />
-      <entry key="M5" value="156.72260169553613" />
-      <entry key="M10" value="199.5340440807965" />
-      <entry key="M15" value="226.8776440495025" />
-      <entry key="M30" value="285.10362695760983" />
-      <entry key="H1" value="348.39224601472137" />
-      <entry key="H2" value="399.3187094495867" />
-      <entry key="H4" value="432.34433272281706" />
-      <entry key="D1" value="464.8680892794609" />
-      <entry key="W1" value="470.9674513806476" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0000000001615965" />
+      <entry key="S10" value="1.0000393719645635" />
+      <entry key="S30" value="1.157155703692996" />
+      <entry key="S60" value="2.253258990081232" />
+      <entry key="M2" value="4.617561497976119" />
+      <entry key="M5" value="9.802790752577057" />
+      <entry key="M10" value="16.96858228919797" />
+      <entry key="M15" value="22.609012953526527" />
+      <entry key="M30" value="34.11584228542506" />
+      <entry key="H1" value="49.06007787090501" />
+      <entry key="H2" value="74.59193250608163" />
+      <entry key="H4" value="147.21266494216" />
+      <entry key="D1" value="505.7292709072055" />
+      <entry key="W1" value="661.8167514155402" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
-      <entry key="S5" value="6.619766962102625E-131" />
-      <entry key="S10" value="8.136195033369443E-66" />
-      <entry key="S30" value="2.011285781940756E-22" />
-      <entry key="S60" value="1.4182123013519652E-11" />
-      <entry key="M2" value="3.7899246146181304E-6" />
-      <entry key="M5" value="0.009018739527548367" />
-      <entry key="M10" value="0.19289025759537096" />
-      <entry key="M15" value="0.6022844980407245" />
-      <entry key="M30" value="1.9977512499104948" />
-      <entry key="H1" value="3.715679310094157" />
-      <entry key="H2" value="5.092125507418513" />
-      <entry key="H4" value="5.9680801563110375" />
-      <entry key="D1" value="6.816032583151868" />
-      <entry key="W1" value="6.973409238740619" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="9.24E-322" />
+      <entry key="S60" value="4.295843671143176E-161" />
+      <entry key="M2" value="9.269106267404563E-81" />
+      <entry key="M5" value="1.4703909223145677E-32" />
+      <entry key="M10" value="1.714870584594705E-16" />
+      <entry key="M15" value="3.8889493718032223E-11" />
+      <entry key="M30" value="8.84808193076773E-6" />
+      <entry key="H1" value="0.004646386747778288" />
+      <entry key="H2" value="0.14747406730434157" />
+      <entry key="H4" value="1.053015984606469" />
+      <entry key="D1" value="6.226295874376013" />
+      <entry key="W1" value="8.536550011257079" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9592641194706784" />
-      <entry key="MS500" value="1.0064126851585171" />
-      <entry key="S2" value="1.8756510817077237" />
-      <entry key="S5" value="3.42257313286895" />
-      <entry key="S10" value="5.339867808353328" />
-      <entry key="S30" value="19.37203306426141" />
-      <entry key="S60" value="46.05800588585775" />
-      <entry key="M2" value="91.30243899074345" />
-      <entry key="M5" value="156.7219939153923" />
-      <entry key="M10" value="199.7200510854267" />
-      <entry key="M15" value="227.47333545356605" />
-      <entry key="M30" value="287.09475943092235" />
-      <entry key="H1" value="352.102509212864" />
-      <entry key="H2" value="404.40726001897133" />
-      <entry key="H4" value="438.3103450621598" />
-      <entry key="D1" value="471.68373149633993" />
-      <entry key="W1" value="477.94080363303186" />
+      <entry key="MS100" value="0.9930924954370359" />
+      <entry key="MS500" value="0.9986146661010289" />
+      <entry key="S2" value="0.9996534864594093" />
+      <entry key="S5" value="0.999861380333956" />
+      <entry key="S10" value="0.9999700414165148" />
+      <entry key="S30" value="1.1571078049770505" />
+      <entry key="S60" value="2.253147696549886" />
+      <entry key="M2" value="4.617379069029585" />
+      <entry key="M5" value="9.802343399743487" />
+      <entry key="M10" value="16.967995400448686" />
+      <entry key="M15" value="22.60843872102451" />
+      <entry key="M30" value="34.11539484400172" />
+      <entry key="H1" value="49.06440559831318" />
+      <entry key="H2" value="74.73913079244187" />
+      <entry key="H4" value="148.26525735507659" />
+      <entry key="D1" value="511.9552191636168" />
+      <entry key="W1" value="670.3532338586792" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -99,32 +107,33 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "feature/separate-background-worker",
-    "js.debugger.nextJs.config.created.client": "true",
-    "js.debugger.nextJs.config.created.server": "true",
-    "kotlin-language-version-configured": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.jshint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.jshint": "",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_interpreter_path": "node",
-    "nodejs_package_manager_path": "npm",
-    "npm.Next.js: 서버 측.executor": "Run",
-    "ts.external.directory.path": "C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;feature/recap&quot;,
+    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
+    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_interpreter_path&quot;: &quot;node&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;npm.Next.js: 서버 측.executor&quot;: &quot;Run&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external&quot;
   },
-  "keyToStringList": {
-    "DatabaseDriversLRU": [
-      "postgresql"
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;
     ]
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="npm.Next.js: 서버 측">
     <configuration name="Next.js: 클라이언트 측에서 디버그" type="JavascriptDebugType" uri="http://localhost:3000/">
       <method v="2" />

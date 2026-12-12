@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { animate, easeInOut } from "motion";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionStyle, type MotionValue } from "motion/react";
 import Image from "next/image";
@@ -12,6 +12,7 @@ import styles from "./recap.module.css";
 import type { RecapData } from "./recap-data";
 
 const subscribeToHydration = () => () => {};
+const numberFormat = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const recapMapImages: Record<string, string> = {
   Savage_Main: "/recap/maps/sanhok-preview.webp",
   Tiger_Main: "/recap/maps/taego-preview.webp",
@@ -29,8 +30,6 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
   const growthSeconds = growthPlaySeconds + growthLeadIn;
   const creditsSeconds = 43;
   const rosterLetters = roster.map((nickname) => Array.from(nickname));
-  const chickenCount = battlesData.chickenCount;
-  const assumedChickenPrice = 20_000;
   const distanceKm = battlesData.distanceKm;
   const equatorKm = 40_075;
   const journeyLaps = distanceKm / equatorKm;
@@ -39,12 +38,6 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
   const orbitEnd = orbit.centerX + orbit.radiusX;
   const orbitPath = `M ${orbitStart} ${orbit.centerY} A ${orbit.radiusX} ${orbit.radiusY} 0 1 1 ${orbitEnd} ${orbit.centerY} A ${orbit.radiusX} ${orbit.radiusY} 0 1 1 ${orbitStart} ${orbit.centerY}`;
   const journeyLapText = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 }).format(journeyLaps);
-  const playedHours = Math.round(battlesData.playedSeconds / 3600);
-  const minutesPerCurryPack = 3;
-  const curryCaloriesPerPack = 170;
-  const curryPackCount = Math.floor(battlesData.playedSeconds / (60 * minutesPerCurryPack));
-  const curryTotalCalories = curryPackCount * curryCaloriesPerPack;
-  const numberFormat = new Intl.NumberFormat("ko-KR");
   const memberCounts = weeklyGrowth.map(({ members }) => members);
   const lastWeekIndex = weeklyGrowth.length - 1;
   const startTime = Date.parse(weeklyGrowth[0]?.date ?? "");
@@ -77,6 +70,7 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
     };
   }
 
+  const weeks = battlesData.weeklyMatches;
   const statScenes = [
     {
       id: "battles",
@@ -84,6 +78,8 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
       seconds: 8,
       total: battlesData.matchCount,
       unit: "경기",
+      chartLabel: "주별 누적 경기 수",
+      weeks: weeks.map(({ date, matches, cumulativeMatches }) => ({ date, amount: matches, cumulative: cumulativeMatches })),
     },
     {
       id: "combat",
@@ -99,8 +95,10 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
       id: "chicken",
       label: "우리가 먹은 치킨",
       seconds: 6,
-      total: chickenCount,
+      total: battlesData.chickenCount,
       unit: "마리",
+      chartLabel: "주별 누적 치킨 수",
+      weeks: weeks.map(({ date, chickens, cumulativeChickens }) => ({ date, amount: chickens, cumulative: cumulativeChickens })),
     },
     {
       id: "journey",
@@ -113,8 +111,14 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
       id: "time",
       label: "함께 보낸 시간",
       seconds: 7,
-      total: playedHours,
+      total: battlesData.playedSeconds / 3600,
       unit: "시간",
+      chartLabel: "주별 누적 플레이 시간",
+      weeks: weeks.map(({ date, playedSeconds, cumulativePlayedSeconds }) => ({
+        date,
+        amount: playedSeconds / 3600,
+        cumulative: cumulativePlayedSeconds / 3600,
+      })),
     },
     {
       id: "favorite-maps",
@@ -136,13 +140,11 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
     ...statScenes,
     { label: "마무리", seconds: creditsSeconds },
   ];
-  const [battles, combat, chicken, journey, time, favoriteMaps, favoritePair] = statScenes;
+  const [battles, combat, , journey, , favoriteMaps, favoritePair] = statScenes;
   const battlesIndex = scenes.indexOf(battles);
   const combatIndex = scenes.indexOf(combat);
   const combatTitleLetters = Array.from(combat.label);
-  const chickenIndex = scenes.indexOf(chicken);
   const journeyIndex = scenes.indexOf(journey);
-  const timeIndex = scenes.indexOf(time);
   const favoriteMapsIndex = scenes.indexOf(favoriteMaps);
   const favoritePairIndex = scenes.indexOf(favoritePair);
   const endingIndex = scenes.length - 1;
@@ -152,9 +154,9 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
   const [scene, setScene] = useState({ index: 0, finished: false });
   const sceneDuration = scenes[scene.index].seconds;
   const sceneCount = scenes.length;
-  const [playing, setPlaying] = useState<boolean | null>(null);
+  const [replayRequested, setReplayRequested] = useState(false);
   const rosterViewport = useRef<HTMLDivElement>(null);
-  const isPlaying = !scene.finished && (playing ?? !reduceMotion);
+  const isPlaying = !scene.finished && (replayRequested || !reduceMotion);
   const playback = useMotionValue(0);
   const transition = useMotionValue(0);
   const animationsEnabled = ready && !reduceMotion;
@@ -173,40 +175,11 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
   const markerY = useTransform(chartY, (y) => `${y}%`);
   const markerScale = useTransform(growthElapsed, [2.95, 3.1, 3.35, 3.6], [1, 1.6, 1.35, 1]);
   const battlesElapsed = useTransform(playback, [battlesIndex, battlesIndex + 1], [0, battles.seconds]);
-  const battlesUnderline = useTransform(battlesElapsed, [5.15, 5.45], [0, 1]);
-  const weeklyBattles = battlesData.weeklyMatches;
-  const weeklyBattleX = weeklyBattles.map((_, index) => (index + 0.5) / weeklyBattles.length * 100);
-  const weeklyBattleY = weeklyBattles.map(({ cumulativeMatches }) =>
-    95 - cumulativeMatches / Math.max(1, battlesData.matchCount) * 78,
-  );
-  const weeklyBattlePoints = ["0,95", ...weeklyBattleX.map((x, index) => `${x},${weeklyBattleY[index]}`)].join(" ");
-  const weeklyBattleOpacity = useTransform(battlesElapsed, [0.6, 0.95], [0, 1]);
-  const weeklyBattleProgress = useTransform(battlesElapsed, [1, 5.15], [0, weeklyBattleX.at(-1) ?? 100]);
-  const weeklyBattleClip = useTransform(weeklyBattleProgress, (x) => `inset(-5% ${100 - x}% -5% 0%)`);
-  const battleCount = useTransform(
-    weeklyBattleProgress,
-    [0, ...weeklyBattleX, 100],
-    [0, ...weeklyBattles.map(({ cumulativeMatches }) => cumulativeMatches), battlesData.matchCount],
-  );
-  const battleCountText = useTransform(battleCount, (count) => numberFormat.format(Math.round(count)));
   const battlesQuoteOpacity = useTransform(battlesElapsed, [5.5, 5.95], [0, 1]);
   const combatElapsed = useTransform(playback, [combatIndex, combatIndex + 1], [0, combat.seconds]);
   const typedCombatTitle = useTransform(combatElapsed, [0.48, 1.5], [0, combatTitleLetters.length]);
   const combatTitleCount = useTransform(typedCombatTitle, Math.floor);
   const combatTitleLift = useTransform(combatElapsed, [1.57, 2.02], [0, 1], { ease: easeInOut });
-  const chickenElapsed = useTransform(playback, [chickenIndex, chickenIndex + 1], [0, chicken.seconds]);
-  const receiptClip = useTransform(
-    chickenElapsed,
-    [0.4, 1.9],
-    ["inset(-5% -8% 100% -8%)", "inset(-5% -8% -12% -8%)"],
-    { ease: easeInOut },
-  );
-  const receiptY = useTransform(chickenElapsed, [0.4, 1.9], [-24, 0], { ease: easeInOut });
-  const receiptCountOpacity = useTransform(chickenElapsed, [2, 2.1], [0, 1]);
-  const receiptCountScale = useTransform(chickenElapsed, [2, 2.12, 2.25, 2.4], [1.4, 0.92, 1.05, 1]);
-  const receiptItemOpacity = useTransform(chickenElapsed, [2.4, 2.85], [0, 1]);
-  const receiptTotalOpacity = useTransform(chickenElapsed, [3, 3.75], [0, 1]);
-  const receiptPaymentOpacity = useTransform(chickenElapsed, [4.0, 4.55], [0, 1]);
   const mapsElapsed = useTransform(playback, [favoriteMapsIndex, favoriteMapsIndex + 1], [0, favoriteMaps.seconds]);
   const pairElapsed = useTransform(playback, [favoritePairIndex, favoritePairIndex + 1], [0, favoritePair.seconds]);
   const journeyElapsed = useTransform(playback, [journeyIndex, journeyIndex + 1], [0, journey.seconds]);
@@ -224,14 +197,6 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
   const journeyComparisonOpacity = useTransform(journeyElapsed, [4.8, 5.15], [0, 1]);
   const journeyStampOpacity = useTransform(journeyElapsed, [5.35, 5.47], [0, 1]);
   const journeyStampScale = useTransform(journeyElapsed, [5.35, 5.48, 5.7], [1.32, 0.95, 1]);
-  const timeElapsed = useTransform(playback, [timeIndex, timeIndex + 1], [0, time.seconds]);
-  const animatedHours = useTransform(timeElapsed, [0.4, 2.12], [0, playedHours], { ease: easeInOut });
-  const timeHoursText = useTransform(animatedHours, (hours) => numberFormat.format(Math.round(hours)));
-  const timeMinuteHand = useTransform(timeElapsed, [0.4, 2.12], [0, 1080], { ease: easeInOut });
-  const timeHourHand = useTransform(timeElapsed, [0.4, 2.12], [-52, 80], { ease: easeInOut });
-  const timeCurryOpacity = useTransform(timeElapsed, [2.38, 2.85], [0, 1]);
-  const timeCalorieOpacity = useTransform(timeElapsed, [4.0, 4.15], [0, 1]);
-  const timeCalorieScale = useTransform(timeElapsed, [4.0, 4.16, 4.4], [1.3, 0.94, 1]);
   const rosterProgress = useTransform(
     playback,
     [endingIndex + 3 / creditsSeconds, endingIndex + 1 - 3 / creditsSeconds],
@@ -281,15 +246,7 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
 
   function restartPlayback() {
     selectScene(0);
-    setPlaying(true);
-  }
-
-  function togglePlayback() {
-    if (scene.finished) {
-      restartPlayback();
-      return;
-    }
-    setPlaying(!isPlaying);
+    setReplayRequested(true);
   }
 
   const coverOpacity = useTransform(transition, [0.17, 0.48], [1, 0]);
@@ -325,16 +282,6 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
             ))}
           </motion.nav>
           <span className={styles.pageCount} aria-hidden="true">{scene.index + 1} / {scenes.length}</span>
-          <button
-            type="button"
-            className={styles.playbackButton}
-            aria-label={scene.finished ? "처음부터 재생" : isPlaying ? "일시정지" : "재생"}
-            onClick={togglePlayback}
-          >
-            {scene.finished ? <RotateCcw size={17} aria-hidden="true" /> : isPlaying
-              ? <Pause size={17} aria-hidden="true" />
-              : <Play size={17} aria-hidden="true" />}
-          </button>
         </div>
       )}
       <motion.div
@@ -557,41 +504,6 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
                       </div>
                     ))}
                   </motion.dl>
-                ) : stat === chicken ? (
-                  <div className={styles.chickenLayout}>
-                    <motion.p
-                      className={styles.receiptCount}
-                      aria-hidden="true"
-                      style={animationsEnabled ? { opacity: receiptCountOpacity, scale: receiptCountScale } : undefined}
-                    >
-                      <strong>{numberFormat.format(stat.total)}</strong><span>마리</span>
-                    </motion.p>
-                    <motion.div
-                      className={styles.chickenReceipt}
-                      style={animationsEnabled ? { clipPath: receiptClip, y: receiptY } : undefined}
-                    >
-                      <motion.p
-                        className={styles.receiptItem}
-                        style={animationsEnabled ? { opacity: receiptItemOpacity } : undefined}
-                      >
-                        <span>치킨</span>
-                        <span><strong>{numberFormat.format(stat.total)}마리</strong> × {numberFormat.format(assumedChickenPrice)}원</span>
-                      </motion.p>
-                      <motion.p
-                        className={styles.receiptTotal}
-                        style={animationsEnabled ? { opacity: receiptTotalOpacity } : undefined}
-                      >
-                        <span>예상 치킨값</span>
-                        <strong>{numberFormat.format(stat.total * assumedChickenPrice)}원</strong>
-                      </motion.p>
-                      <motion.p
-                        className={styles.receiptPayment}
-                        style={animationsEnabled ? { opacity: receiptPaymentOpacity } : undefined}
-                      >
-                        결제수단: <strong>실력</strong>
-                      </motion.p>
-                    </motion.div>
-                  </div>
                 ) : stat === journey ? (
                   <div className={styles.journeyLayout}>
                     <p className={`${styles.statTotal} ${styles.journeyDistance}`}>
@@ -640,109 +552,19 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
                       최종 목적지: 로비
                     </motion.p>
                   </div>
-                ) : stat === battles ? (
-                  <motion.p
-                    className={`${styles.statTotal} ${styles.battlesRecord}`}
-                  >
-                    <span className="sr-only">{numberFormat.format(stat.total)}{stat.unit}</span>
-                    <motion.strong aria-hidden="true">
-                      {animationsEnabled ? battleCountText : numberFormat.format(stat.total)}
-                    </motion.strong>
-                    <motion.span
-                      className={styles.battlesUnderline}
-                      aria-hidden="true"
-                      style={animationsEnabled ? { scaleX: battlesUnderline } : undefined}
-                    />
-                  </motion.p>
-                ) : (
-                  <div className={styles.timeCard}>
-                    <div className={styles.timeReading}>
-                      <div className={styles.timeClock} aria-hidden="true">
-                        <motion.span
-                          className={styles.timeHourHand}
-                          style={{ rotate: animationsEnabled ? timeHourHand : 80 }}
-                        />
-                        <motion.span
-                          className={styles.timeMinuteHand}
-                          style={{ rotate: animationsEnabled ? timeMinuteHand : 0 }}
-                        />
-                      </div>
-                      <p className={`${styles.statTotal} ${styles.timeHours}`}>
-                        <span className="sr-only">{numberFormat.format(stat.total)}{stat.unit}</span>
-                        <motion.strong aria-hidden="true">
-                          {animationsEnabled ? timeHoursText : numberFormat.format(stat.total)}
-                        </motion.strong>
-                        <span aria-hidden="true">{stat.unit}</span>
-                      </p>
-                    </div>
-                    <motion.p
-                      className={styles.timeCurryCount}
-                      style={animationsEnabled ? { opacity: timeCurryOpacity } : undefined}
-                    >
-                      3분카레를 한 팩씩 데우면 <strong>{numberFormat.format(curryPackCount)}개</strong>
-                    </motion.p>
-                    <motion.p
-                      className={styles.timeCalorieStamp}
-                      style={animationsEnabled ? { opacity: timeCalorieOpacity, scale: timeCalorieScale } : undefined}
-                    >
-                      <span>총칼로리</span>
-                      <strong>{numberFormat.format(curryTotalCalories)} kcal</strong>
-                      <small>오뚜기 3분카레 순한맛 200g · 1팩 {curryCaloriesPerPack} kcal 기준</small>
-                    </motion.p>
-                  </div>
-                )}
-                {stat === battles && weeklyBattles.length > 0 && (
-                  <motion.figure
-                    className={styles.weeklyBattles}
-                    style={animationsEnabled ? { opacity: weeklyBattleOpacity } : undefined}
-                  >
-                    <figcaption>주별 누적 경기 수 <span>총 {numberFormat.format(battlesData.matchCount)}경기</span></figcaption>
-                    <motion.div
-                      className={styles.weeklyBattlePlot}
-                      data-animated={animationsEnabled}
-                      style={animationsEnabled ? {
-                        "--weekly-x": weeklyBattleProgress,
-                      } as MotionStyle & { "--weekly-x": MotionValue<number> } : undefined}
-                    >
-                      <motion.svg
-                        viewBox="0 0 100 100"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        style={animationsEnabled ? { clipPath: weeklyBattleClip } : undefined}
-                      >
-                        <polyline points={weeklyBattlePoints} vectorEffect="non-scaling-stroke" />
-                      </motion.svg>
-                      {weeklyBattles.map(({ date, matches }, index) => (
-                        <span
-                          key={date}
-                          className={styles.weeklyBattleCount}
-                          aria-hidden="true"
-                          data-offset={index % 2 === 1}
-                          style={{
-                            "--point-x": weeklyBattleX[index],
-                            top: `${weeklyBattleY[index]}%`,
-                          } as CSSProperties}
-                        >
-                          {numberFormat.format(matches)}
-                        </span>
-                      ))}
-                    </motion.div>
-                    <ol>
-                      {weeklyBattles.map(({ date, matches, cumulativeMatches }) => {
-                        const [, month, day] = date.split("-");
-                        return (
-                          <li
-                            key={date}
-                            title={`${month}월 ${day}일까지 누적 ${numberFormat.format(cumulativeMatches)}경기`}
-                          >
-                            <time dateTime={date}>{Number(month)}.{Number(day)}</time>
-                            <span className="sr-only"> 주간 {numberFormat.format(matches)}경기, 누적 {numberFormat.format(cumulativeMatches)}경기</span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </motion.figure>
-                )}
+                ) : stat.weeks && stat.chartLabel ? (
+                  <WeeklyCumulativeChart
+                    entries={stat.weeks}
+                    label={stat.chartLabel}
+                    total={stat.total}
+                    unit={stat.unit}
+                    showUnit={stat !== battles}
+                    playback={playback}
+                    sceneIndex={index}
+                    seconds={stat.seconds}
+                    animated={animationsEnabled}
+                  />
+                ) : null}
                 {stat === battles && (
                   <motion.figure
                     className={styles.battlesQuote}
@@ -812,5 +634,87 @@ export default function RecapStory({ battlesData, roster, weeklyGrowth }: RecapD
         </section>
       </motion.div>
     </main>
+  );
+}
+
+type WeeklyCumulativeChartProps = {
+  entries: { date: string; amount: number; cumulative: number }[];
+  label: string;
+  total: number;
+  unit: string;
+  showUnit: boolean;
+  playback: MotionValue<number>;
+  sceneIndex: number;
+  seconds: number;
+  animated: boolean;
+};
+
+function WeeklyCumulativeChart({ entries, label, total, unit, showUnit, playback, sceneIndex, seconds, animated }: WeeklyCumulativeChartProps) {
+  const elapsed = useTransform(playback, [sceneIndex, sceneIndex + 1], [0, seconds]);
+  const xPositions = entries.map((_, index) => (index + 0.5) / entries.length * 100);
+  const yPositions = entries.map(({ cumulative }) => 95 - cumulative / (total || 1) * 78);
+  const points = ["0,95", ...xPositions.map((x, index) => `${x},${yPositions[index]}`)].join(" ");
+  const opacity = useTransform(elapsed, [0.6, 0.95], [0, 1]);
+  const progress = useTransform(elapsed, [1, 5.15], [0, xPositions.at(-1) ?? 100]);
+  const clip = useTransform(progress, (x) => `inset(-5% ${100 - x}% -5% 0%)`);
+  const amount = useTransform(progress, [0, ...xPositions, 100], [0, ...entries.map((week) => week.cumulative), total]);
+  const animatedTotal = useTransform(amount, (value) => numberFormat.format(value));
+  const underline = useTransform(elapsed, [5.15, 5.45], [0, 1]);
+  const formattedTotal = numberFormat.format(total);
+
+  return (
+    <>
+      <p className={`${styles.statTotal} ${styles.cumulativeTotal}`}>
+        <span className="sr-only">{formattedTotal}{unit}</span>
+        <motion.strong aria-hidden="true">{animated ? animatedTotal : formattedTotal}</motion.strong>
+        {showUnit && <span aria-hidden="true">{unit}</span>}
+        <motion.span
+          className={styles.cumulativeUnderline}
+          aria-hidden="true"
+          style={animated ? { scaleX: underline } : undefined}
+        />
+      </p>
+      {entries.length > 0 && (
+        <motion.figure className={styles.weeklyCumulative} style={animated ? { opacity } : undefined}>
+          <figcaption>{label} <span>총 {formattedTotal}{unit}</span></figcaption>
+          <motion.div
+            className={styles.weeklyPlot}
+            data-animated={animated}
+            style={animated ? { "--weekly-x": progress } as MotionStyle & { "--weekly-x": MotionValue<number> } : undefined}
+          >
+            <motion.svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              style={animated ? { clipPath: clip } : undefined}
+            >
+              <polyline points={points} vectorEffect="non-scaling-stroke" />
+            </motion.svg>
+            {entries.map(({ date, amount }, index) => (
+              <span
+                key={date}
+                className={styles.weeklyAmount}
+                aria-hidden="true"
+                data-offset={index % 2 === 1}
+                style={{ "--point-x": xPositions[index], top: `${yPositions[index]}%` } as CSSProperties}
+              >
+                {numberFormat.format(amount)}
+              </span>
+            ))}
+          </motion.div>
+          <ol>
+            {entries.map(({ date, amount, cumulative }) => {
+              const [, month, day] = date.split("-");
+              return (
+                <li key={date} title={`${month}월 ${day}일까지 누적 ${numberFormat.format(cumulative)}${unit}`}>
+                  <time dateTime={date}>{Number(month)}.{Number(day)}</time>
+                  <span className="sr-only"> 주간 {numberFormat.format(amount)}{unit}, 누적 {numberFormat.format(cumulative)}{unit}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </motion.figure>
+      )}
+    </>
   );
 }

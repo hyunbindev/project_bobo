@@ -34,27 +34,38 @@ battle_totals AS (
 ),
 weekly_counts AS (
   SELECT DATE_TRUNC('week', played_at AT TIME ZONE 'Asia/Seoul') AS week_start,
-         COUNT(DISTINCT match_id)::integer AS matches
+         COUNT(DISTINCT match_id)::integer AS matches,
+         COUNT(DISTINCT match_id) FILTER (WHERE team_rank = 1)::integer AS chickens,
+         COALESCE(SUM(time_survived), 0) AS played_seconds
   FROM qualifying
   GROUP BY 1
 ),
 weekly_progress AS (
   SELECT weeks.week_start,
          COALESCE(weekly_counts.matches, 0) AS matches,
-         SUM(COALESCE(weekly_counts.matches, 0)) OVER (ORDER BY weeks.week_start) AS cumulative_matches
+         COALESCE(weekly_counts.chickens, 0) AS chickens,
+         COALESCE(weekly_counts.played_seconds, 0) AS played_seconds,
+         SUM(COALESCE(weekly_counts.matches, 0)) OVER by_week AS cumulative_matches,
+         SUM(COALESCE(weekly_counts.chickens, 0)) OVER by_week AS cumulative_chickens,
+         SUM(COALESCE(weekly_counts.played_seconds, 0)) OVER by_week AS cumulative_played_seconds
   FROM GENERATE_SERIES(
     (SELECT MIN(week_start) FROM weekly_counts),
     TIMESTAMP '2026-12-03',
     INTERVAL '1 week'
   ) AS weeks(week_start)
   LEFT JOIN weekly_counts USING (week_start)
+  WINDOW by_week AS (ORDER BY weeks.week_start)
 ),
 weekly_battles AS (
   SELECT JSONB_AGG(
     JSONB_BUILD_OBJECT(
       'date', TO_CHAR(LEAST(week_start::date + 6, DATE '2026-12-03'), 'YYYY-MM-DD'),
       'matches', matches,
-      'cumulativeMatches', cumulative_matches
+      'cumulativeMatches', cumulative_matches,
+      'chickens', chickens,
+      'cumulativeChickens', cumulative_chickens,
+      'playedSeconds', played_seconds,
+      'cumulativePlayedSeconds', cumulative_played_seconds
     )
     ORDER BY week_start
   ) AS entries

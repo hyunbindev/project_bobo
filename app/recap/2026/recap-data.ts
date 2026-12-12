@@ -11,7 +11,15 @@ type BattleTotals = {
   damage: number;
   distanceKm: number;
   playedSeconds: number;
-  weeklyMatches: { date: string; matches: number; cumulativeMatches: number }[];
+  weeklyMatches: {
+    date: string;
+    matches: number;
+    cumulativeMatches: number;
+    chickens: number;
+    cumulativeChickens: number;
+    playedSeconds: number;
+    cumulativePlayedSeconds: number;
+  }[];
   favoriteMaps: { mapName: string; matches: number }[];
   favoritePairs: { names: [string, string]; matches: number }[];
 };
