@@ -7,6 +7,10 @@
   background-color: var(--paper);
 }
 
+:global(html):has(.recap[data-story="true"]) {
+  overscroll-behavior-y: contain;
+}
+
 .frame {
   position: relative;
   isolation: isolate;
@@ -97,17 +101,6 @@
   font: 650 0.75rem var(--font-geist-mono), monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.playbackButton {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid #80634765;
-  border-radius: 50%;
-  cursor: pointer;
 }
 
 .controls button:focus-visible {
@@ -387,14 +380,14 @@
   white-space: nowrap;
 }
 
-.battlesRecord {
+.cumulativeTotal {
   position: relative;
   padding-inline: 0.06em;
   padding-bottom: 0.14em;
   font-family: var(--font-geist-mono), monospace;
 }
 
-.battlesUnderline {
+.cumulativeUnderline {
   position: absolute;
   inset: auto 0 0;
   height: clamp(0.15rem, 0.36vw, 0.28rem);
@@ -424,13 +417,13 @@
   font: 550 0.8rem var(--font-geist-mono), monospace;
 }
 
-.weeklyBattles {
+.weeklyCumulative {
   width: min(100%, 43rem);
   margin: 0;
   text-align: left;
 }
 
-.weeklyBattles figcaption {
+.weeklyCumulative figcaption {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
@@ -438,12 +431,12 @@
   font-size: clamp(0.72rem, 2.5vw, 0.9rem);
 }
 
-.weeklyBattles figcaption span {
+.weeklyCumulative figcaption span {
   color: var(--print-red);
   font-weight: 750;
 }
 
-.weeklyBattles ol {
+.weeklyCumulative ol {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -453,7 +446,7 @@
   text-align: center;
 }
 
-.weeklyBattlePlot {
+.weeklyPlot {
   position: relative;
   height: clamp(5.25rem, 17svh, 9rem);
   margin-top: 0.45rem;
@@ -461,13 +454,13 @@
   background: repeating-linear-gradient(to bottom, #80634721 0 1px, transparent 1px 25%);
 }
 
-.weeklyBattlePlot svg {
+.weeklyPlot svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.weeklyBattlePlot polyline {
+.weeklyPlot polyline {
   fill: none;
   stroke: var(--print-red);
   stroke-width: 2.5px;
@@ -475,7 +468,7 @@
   stroke-linejoin: round;
 }
 
-.weeklyBattles time {
+.weeklyCumulative time {
   display: block;
   margin-top: 0.3rem;
   color: #5e4b3d;
@@ -483,7 +476,7 @@
   white-space: nowrap;
 }
 
-.weeklyBattleCount {
+.weeklyAmount {
   position: absolute;
   left: calc(var(--point-x) * 1%);
   display: block;
@@ -495,16 +488,16 @@
   pointer-events: none;
 }
 
-.weeklyBattlePlot[data-animated="true"] .weeklyBattleCount {
+.weeklyPlot[data-animated="true"] .weeklyAmount {
   opacity: clamp(0, calc(1 + (var(--weekly-x, 0) - var(--point-x)) * 1.5), 1);
 }
 
 @media (max-width: 34rem) {
-  .weeklyBattles li:nth-child(even) time {
+  .weeklyCumulative li:nth-child(even) time {
     margin-top: 1rem;
   }
 
-  .weeklyBattleCount[data-offset="true"] {
+  .weeklyAmount[data-offset="true"] {
     translate: -50% calc(-100% - 0.85rem);
   }
 }
@@ -594,97 +587,6 @@
 
 .combatLedger[data-animated="true"] .combatMetricTotal {
   font-size: clamp(3.25rem, 11vw, 8rem);
-}
-
-.chickenLayout {
-  display: grid;
-  justify-items: center;
-  gap: clamp(0.65rem, 2.5svh, 1.25rem);
-  width: min(100%, 27rem);
-}
-
-.receiptCount {
-  display: flex;
-  align-items: baseline;
-  gap: 0.18em;
-  margin: 0;
-  color: var(--print-red);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(1.1rem, 4vw, 1.7rem);
-  font-weight: 800;
-  rotate: -3deg;
-}
-
-.receiptCount strong {
-  font-size: clamp(3.75rem, min(13vw, 16svh), 7rem);
-  font-variant-numeric: tabular-nums;
-  line-height: 0.9;
-  letter-spacing: -0.07em;
-}
-
-.chickenReceipt {
-  --receipt-paper: #faf0dc;
-  position: relative;
-  display: grid;
-  gap: clamp(0.85rem, 3.8svh, 1.6rem);
-  width: 100%;
-  margin-bottom: 0.6rem;
-  padding: clamp(1rem, 5vw, 2.25rem);
-  background: var(--receipt-paper);
-  box-shadow: 0 0.35rem 1rem #71442926;
-  font-family: var(--font-geist-mono), monospace;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
-.chickenReceipt::after {
-  content: "";
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 0.375rem;
-  background:
-    linear-gradient(135deg, var(--receipt-paper) 25%, transparent 25%) 0 0 / 0.75rem 0.75rem,
-    linear-gradient(225deg, var(--receipt-paper) 25%, transparent 25%) 0 0 / 0.75rem 0.75rem;
-}
-
-.receiptItem,
-.receiptTotal,
-.receiptPayment {
-  margin: 0;
-}
-
-.receiptItem {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-  color: #594639;
-  font-size: clamp(0.82rem, 2.8vw, 1rem);
-}
-
-.receiptTotal {
-  display: grid;
-  gap: 0.45rem;
-  padding-top: 0.85rem;
-  border-top: 1px dashed #80634786;
-}
-
-.receiptTotal span,
-.receiptPayment {
-  color: #594639;
-  font-size: clamp(0.8rem, 2.5vw, 0.95rem);
-}
-
-.receiptTotal strong {
-  color: var(--print-red);
-  font-size: clamp(1.75rem, 6.25vw, 3.25rem);
-  font-weight: 850;
-  letter-spacing: -0.07em;
-  line-height: 1.05;
-}
-
-.receiptPayment strong {
-  color: var(--ink);
 }
 
 .mapPostcards {
@@ -909,116 +811,6 @@
   font-size: clamp(0.82rem, 2.4vw, 1.05rem);
   font-weight: 800;
   rotate: -4deg;
-}
-
-.timeCard {
-  display: grid;
-  justify-items: center;
-  gap: clamp(0.9rem, 3svh, 1.55rem);
-  width: min(100%, 33rem);
-  padding: clamp(1rem, 4vw, 1.8rem);
-  border-block: 1px dashed #80634786;
-  background: #faf0dc75;
-}
-
-.timeReading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.55rem, 2.8vw, 1.3rem);
-}
-
-.timeClock {
-  position: relative;
-  flex-shrink: 0;
-  width: clamp(2.85rem, 12vw, 5.75rem);
-  aspect-ratio: 1;
-  border: 1px solid #80634786;
-  border-radius: 50%;
-}
-
-.timeClock::before,
-.timeClock::after {
-  position: absolute;
-  content: "";
-  border-radius: 50%;
-}
-
-.timeClock::before {
-  inset: 0.2rem;
-  background: repeating-conic-gradient(from -1deg, #806347a0 0deg 2deg, transparent 2deg 30deg);
-  mask: radial-gradient(circle, transparent 60%, black 62%);
-}
-
-.timeClock::after {
-  top: 50%;
-  left: 50%;
-  width: 0.32rem;
-  height: 0.32rem;
-  background: var(--print-red);
-  translate: -50% -50%;
-}
-
-.timeHourHand,
-.timeMinuteHand {
-  position: absolute;
-  bottom: 50%;
-  left: 50%;
-  width: 2px;
-  border-radius: 1px;
-  translate: -50% 0;
-  transform-origin: center bottom;
-}
-
-.timeHourHand {
-  height: 26%;
-  background: var(--ink);
-}
-
-.timeMinuteHand {
-  height: 38%;
-  background: var(--print-red);
-}
-
-.timeHours {
-  font-size: clamp(2.55rem, min(9vw, 11svh), 6rem);
-}
-
-.timeCurryCount {
-  margin: 0;
-  color: #5e4b3d;
-  font-size: clamp(0.86rem, 2.45vw, 1.05rem);
-  word-break: keep-all;
-}
-
-.timeCurryCount strong {
-  color: var(--ink);
-}
-
-.timeCalorieStamp {
-  display: grid;
-  gap: 0.3rem;
-  max-width: 100%;
-  margin: 0;
-  padding: 0.48rem 0.78rem;
-  border: 2px solid currentColor;
-  border-radius: 0.2rem;
-  color: var(--print-red);
-  font-size: clamp(0.72rem, 2.2vw, 0.9rem);
-  rotate: -2.5deg;
-  word-break: keep-all;
-}
-
-.timeCalorieStamp strong {
-  font-size: clamp(1.45rem, 5.1vw, 2.55rem);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
-}
-
-.timeCalorieStamp small {
-  color: #5e4b3d;
-  font-size: clamp(0.65rem, 2vw, 0.78rem);
 }
 
 .endingLayout {
