@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="aa6755aa-f370-4b93-a3ff-fddd3b5f2996" name="변경" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="DatabaseLocalColorSettings">
+    <colors>
+      <entry key="1f28efad-a7d5-4778-b6da-486b97df70c9" value="" />
+      <entry key="783869f2-7d53-4c06-94d1-a1d561cd2d2b" value="" />
+    </colors>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;hyunbindev&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/hyunbindev/project_bobo.git&quot;,
+    &quot;accountId&quot;: &quot;0713c103-1ec5-46d7-8843-14f473478d8d&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0000000001526435" />
+      <entry key="MS500" value="1.0148386527812645" />
+      <entry key="S2" value="1.8798107328548352" />
+      <entry key="S5" value="3.4258511617409666" />
+      <entry key="S10" value="5.345259404925114" />
+      <entry key="S30" value="19.386612504615428" />
+      <entry key="S60" value="46.07429633459108" />
+      <entry key="M2" value="91.31727676081374" />
+      <entry key="M5" value="156.72260169553613" />
+      <entry key="M10" value="199.5340440807965" />
+      <entry key="M15" value="226.8776440495025" />
+      <entry key="M30" value="285.10362695760983" />
+      <entry key="H1" value="348.39224601472137" />
+      <entry key="H2" value="399.3187094495867" />
+      <entry key="H4" value="432.34433272281706" />
+      <entry key="D1" value="464.8680892794609" />
+      <entry key="W1" value="470.9674513806476" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="6.619766962102625E-131" />
+      <entry key="S10" value="8.136195033369443E-66" />
+      <entry key="S30" value="2.011285781940756E-22" />
+      <entry key="S60" value="1.4182123013519652E-11" />
+      <entry key="M2" value="3.7899246146181304E-6" />
+      <entry key="M5" value="0.009018739527548367" />
+      <entry key="M10" value="0.19289025759537096" />
+      <entry key="M15" value="0.6022844980407245" />
+      <entry key="M30" value="1.9977512499104948" />
+      <entry key="H1" value="3.715679310094157" />
+      <entry key="H2" value="5.092125507418513" />
+      <entry key="H4" value="5.9680801563110375" />
+      <entry key="D1" value="6.816032583151868" />
+      <entry key="W1" value="6.973409238740619" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9592641194706784" />
+      <entry key="MS500" value="1.0064126851585171" />
+      <entry key="S2" value="1.8756510817077237" />
+      <entry key="S5" value="3.42257313286895" />
+      <entry key="S10" value="5.339867808353328" />
+      <entry key="S30" value="19.37203306426141" />
+      <entry key="S60" value="46.05800588585775" />
+      <entry key="M2" value="91.30243899074345" />
+      <entry key="M5" value="156.7219939153923" />
+      <entry key="M10" value="199.7200510854267" />
+      <entry key="M15" value="227.47333545356605" />
+      <entry key="M30" value="287.09475943092235" />
+      <entry key="H1" value="352.102509212864" />
+      <entry key="H2" value="404.40726001897133" />
+      <entry key="H4" value="438.3103450621598" />
+      <entry key="D1" value="471.68373149633993" />
+      <entry key="W1" value="477.94080363303186" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3N2LoKFJJfzXpTiF1EDe7cdafDo" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "feature/separate-background-worker",
+    "js.debugger.nextJs.config.created.client": "true",
+    "js.debugger.nextJs.config.created.server": "true",
+    "kotlin-language-version-configured": "true",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_interpreter_path": "node",
+    "nodejs_package_manager_path": "npm",
+    "npm.Next.js: 서버 측.executor": "Run",
+    "ts.external.directory.path": "C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external"
+  },
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql"
+    ]
+  }
+}]]></component>
+  <component name="RunManager" selected="npm.Next.js: 서버 측">
+    <configuration name="Next.js: 클라이언트 측에서 디버그" type="JavascriptDebugType" uri="http://localhost:3000/">
+      <method v="2" />
+    </configuration>
+    <configuration name="Next.js: 서버 측" type="js.build_tools.npm">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="dev" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-ac68fc9d2b05-intellij.indexing.shared.core-IU-263.7307.200" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="디폴트 작업">
+      <changelist id="aa6755aa-f370-4b93-a3ff-fddd3b5f2996" name="변경" comment="" />
+      <created>1796440388925</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796440388925</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
