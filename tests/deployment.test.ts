@@ -18,6 +18,9 @@ function deploy(target: string, failure?: "migration" | "app") {
     writeFileSync(docker, `#!/usr/bin/env bash
 set -eu
 printf '%s\\n' "$*" >> "$PWD/calls.log"
+if [[ "$*" == *"prometheus:9090/api/v1/query"* ]]; then
+  echo '{"data":{"result":[{"value":[0,"1"]}]}}'
+fi
 if [[ "$MOCK_FAILURE" == migration && "$*" == *"run --rm --no-deps migrate"* ]]; then
   exit 17
 fi
@@ -81,11 +84,14 @@ test("observability deployment validates its configuration without touching app 
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.calls, [
     "config --quiet",
-    "pull loki alloy grafana",
+    "pull loki alloy grafana prometheus",
+    "run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml",
     "run --rm --no-deps loki -config.file=/etc/loki/config.yaml -verify-config=true",
     "run --rm --no-deps alloy validate /etc/alloy/config.alloy",
-    "up -d --no-deps --force-recreate --wait --wait-timeout 120 loki alloy grafana",
+    "up -d --no-deps --force-recreate --wait --wait-timeout 120 loki alloy grafana prometheus",
     "exec -T grafana wget -q -O /dev/null http://loki:3100/ready",
+    "exec -T grafana wget -qO- http://prometheus:9090/api/v1/query?query=time()-timestamp(node_memory_MemTotal_bytes)%3C45",
+    "exec -T grafana wget -qO- http://prometheus:9090/api/v1/query?query=time()-timestamp(container_memory_working_set_bytes%7Bservice_name%3D%22alloy%22%7D)%3C45",
   ]);
 });
 

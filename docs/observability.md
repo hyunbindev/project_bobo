@@ -28,6 +28,18 @@
 이 값들은 수집된 로그에 대한 집계다. HTTP 요청 수나 서비스 가동 여부를 대신하지 않는다.
 스택은 여러 줄로 보여주되 한 로그 항목으로 유지하며, 항목을 펼치면 파싱된 원본 필드를 볼 수 있다.
 
+## BOBO 시스템 성능
+
+Grafana의 BOBO 폴더에서 `bobo-resources` 대시보드를 연다. Alloy가 15초마다
+Linux 호스트 및 현재 Compose 프로젝트의 지표를 Prometheus로 전송한다.
+CPU·네트워크·디스크 전송률은 최근 1분 기준이며 서비스 CPU 100%는 1코어다.
+호스트 수치에는 같은 서버에서 실행 중인 다른 프로젝트도 포함된다.
+
+- Prometheus는 내부망에서만 접근한다. 블록 보관 한도는 30일 또는 2GB 중 먼저 도달한 조건이며 WAL과 헤드 데이터에 추가 공간이 필요하다.
+- Linux Docker의 호스트 cgroup, procfs, sysfs, udev, Docker 저장 경로 및 containerd 소켓을 사용한다. 소켓은 읽기 전용 마운트로도 데몬 제어 권한을 줄 수 있으므로 Alloy 설정 변경 권한을 제한한다.
+- 관제 배포는 Prometheus 설정과 준비 상태를 검사하고, Loki 준비 상태 및 호스트와 Alloy 컨테이너의 최신 메모리 샘플을 확인한다.
+- Grafana Explore에서 Prometheus 데이터 소스로 `count by (service_name) (container_memory_working_set_bytes)`를 조회하면 수집 중인 서비스를 확인할 수 있다.
+
 ## 반영과 확인
 
 이 변경은 앱과 관제 파일을 모두 포함하므로 두 배포가 모두 필요하다. 기존 Actions가 해당 변경 경로를 각각 처리한다.
