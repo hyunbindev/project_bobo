@@ -37,11 +37,15 @@ jobs:
           sed 's/^GRAFANA_ADMIN_PASSWORD=$/GRAFANA_ADMIN_PASSWORD=ci-placeholder/' .env.production.example > .env.production
           for script in scripts/compose.sh scripts/deploy.sh; do bash -n "$script"; done
           bash scripts/compose.sh config --quiet
-      - name: Validate Loki and Alloy configuration
+      - name: Validate Loki, Alloy and Prometheus configuration
         run: |
-          bash scripts/compose.sh pull loki alloy
+          bash scripts/compose.sh pull loki alloy prometheus
           bash scripts/compose.sh run --rm --no-deps loki -config.file=/etc/loki/config.yaml -verify-config=true
-          bash scripts/compose.sh run --rm --no-deps alloy validate /etc/alloy/config.alloy
+          docker run --rm -e TARGET_COMPOSE_PROJECT=project-bobo \
+            -v "$PWD/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro" \
+            "$(bash scripts/compose.sh config --format json | jq -r '.services.alloy.image')" validate /etc/alloy/config.alloy
+          bash scripts/compose.sh run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+          jq -e '.uid and (.panels | length > 0)' observability/grafana/dashboards/bobo-resources.json
 
   deploy:
     needs: validate

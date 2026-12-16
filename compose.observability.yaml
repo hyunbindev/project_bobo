@@ -5,6 +5,28 @@ x-logging: &default-logging
     max-file: "3"
 
 services:
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [bobo_backend]
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/bin/promtool", "check", "ready", "--url=http://127.0.0.1:9090"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+
   loki:
     image: grafana/loki:3.7.9
     restart: unless-stopped
@@ -22,6 +44,7 @@ services:
     image: grafana/alloy:v1.21.0
     restart: unless-stopped
     user: "0:0"
+    cgroup: host
     command:
       - run
       - --storage.path=/var/lib/alloy/data
@@ -32,8 +55,14 @@ services:
     volumes:
       - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /run/udev/data:/run/udev/data:ro
+      - /proc:/rootfs/proc:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/containers:/rootfs/var/lib/docker/containers:ro
+      - /var/lib/docker/rootfs:/var/lib/docker/rootfs:ro
       - alloy_data:/var/lib/alloy/data
-    depends_on: [loki]
+    depends_on: [loki, prometheus]
     networks: [bobo_backend]
     mem_limit: 384m
     cpus: 0.5
@@ -76,6 +105,8 @@ services:
     logging: *default-logging
 
 volumes:
+  prometheus_data:
+    name: ${PROMETHEUS_DATA_VOLUME:-project-bobo_prometheus_data}
   loki_data:
     name: ${LOKI_DATA_VOLUME:-project-bobo_loki_data}
   alloy_data:

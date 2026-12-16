@@ -25,24 +25,27 @@ deploy_app() {
 }
 
 deploy_observability() {
-  compose pull loki alloy grafana
+  compose pull loki alloy grafana prometheus
+  compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
   compose run --rm --no-deps loki -config.file=/etc/loki/config.yaml -verify-config=true
   compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
   # Bind-mounted config content is not part of Compose's container config hash.
   # Recreate collectors so config-only deployments also reopen the current files.
-  if ! compose up -d --no-deps --force-recreate --wait --wait-timeout 120 loki alloy grafana; then
-    compose logs --tail=100 loki alloy grafana
+  if ! compose up -d --no-deps --force-recreate --wait --wait-timeout 120 loki alloy grafana prometheus; then
+    compose logs --tail=100 loki alloy grafana prometheus
     return 1
   fi
 
-  # 같은 네트워크에서 Loki의 준비 상태도 확인한다.
+  # Require fresh samples from both exporters, including the Compose service label.
   for attempt in {1..12}; do
-    if compose exec -T grafana wget -q -O /dev/null http://loki:3100/ready; then
+    if compose exec -T grafana wget -q -O /dev/null http://loki:3100/ready &&
+      compose exec -T grafana wget -qO- 'http://prometheus:9090/api/v1/query?query=time()-timestamp(node_memory_MemTotal_bytes)%3C45' | grep -q '"value":' &&
+      compose exec -T grafana wget -qO- 'http://prometheus:9090/api/v1/query?query=time()-timestamp(container_memory_working_set_bytes%7Bservice_name%3D%22alloy%22%7D)%3C45' | grep -q '"value":'; then
       return 0
     fi
     sleep 5
   done
-  compose logs --tail=100 loki
+  compose logs --tail=100 loki alloy prometheus
   return 1
 }
 
