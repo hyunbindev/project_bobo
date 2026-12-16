@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: bobo-telemetry-warker
+  main:
+    web-application-type: none
+  datasource:
+    url: ${BATCH_DB_URL:jdbc:postgresql://localhost:5433/project_bobo}
+    username: ${BATCH_DB_USERNAME:project_bobo}
+    password: ${BATCH_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+  quartz:
+    job-store-type: memory
+    wait-for-jobs-to-complete-on-shutdown: true
+    properties:
+      org.quartz.threadPool.threadCount: 2
