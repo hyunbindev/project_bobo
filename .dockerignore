@@ -8,3 +8,4 @@ npm-debug.log*
 secrets
 coverage
 docs
+/playground

@@ -1,0 +1,14 @@
+body { margin: 0; background: #15141b; color: #fcfaf4; font: 16px Arial, sans-serif; }
+main { width: min(88%, 840px); margin: auto; padding: 7vh 0; }
+header { display: flex; justify-content: space-between; font-weight: 700; }
+header span, h1 span { color: #dbff64; }
+h1 { font-size: clamp(2.6rem, 15vw, 8rem); letter-spacing: -.075em; }
+a { color: inherit; text-decoration: none; }
+.record { display: grid; gap: 20px; position: relative; overflow: hidden; isolation: isolate;
+  padding: 7%; border-radius: 26px; background: #c2a5ff; color: #171320; }
+.record::after { content: ""; position: absolute; width: 48%; aspect-ratio: 1; right: -9%; top: -10%;
+  border-radius: 50%; z-index: -1; background: radial-gradient(circle,#181522 2%,#dbff64 2% 19%, transparent 19%),
+  repeating-radial-gradient(#1d1927 0 3px,#332d40 4px 5px); }
+strong { font-size: clamp(1.25rem, 5vw, 3.4rem); letter-spacing: -.05em; }
+.record span { font-size: clamp(.75rem, 3vw, 1rem); }
+a.record:hover { background: #d3beff; }

@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration name="Playground Activity" type="js.build_tools.npm">
+    <package-json value="$PROJECT_DIR$/playground/package.json" />
+    <command value="run" />
+    <scripts>
+      <script value="dev" />
+    </scripts>
+    <node-interpreter value="project" />
+    <envs>
+      <env name="MUSIC_BOT_TOKEN" value="" />
+    </envs>
+    <method v="2" />
+  </configuration>
+</component>
