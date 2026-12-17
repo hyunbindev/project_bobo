@@ -47,14 +47,6 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
       const api = subtest.mock.method(globalThis, "fetch", async () => new Response("unavailable", { status: 503 }));
       const select = subtest.mock.method(db, "select", () => ({
         from(table: unknown) {
-          if (table === players) {
-            return { where(condition: SQL) {
-              assert.deepEqual(new PgDialect().sqlToQuery(condition).params, ["Nopanty_B_cup", "kakao"]);
-              return { limit: async () => storedPlayer ? [{
-                pubgAccountId: "account.test", name: "Nopanty_B_cup", platform: "kakao", pubgClanId: null,
-              }] : [] };
-            } };
-          }
           assert.equal(table, playerDiscordAccounts);
           return { where(condition: SQL) {
             const query = new PgDialect().sqlToQuery(condition);
@@ -65,20 +57,28 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
             assert.match(query.sql, /"birth_year" is not null/);
             assert.equal(query.params.length, 2);
             assert.equal(query.params[1], state.id);
-            return { limit: async () => registered || saved.has(`${query.params[0]}:${query.params[1]}`)
+            return { limit: async () => registered || saved.get(`${query.params[0]}:${query.params[1]}`)?.playerId != null
               ? [{ id: "registered-account" }] : [] };
           } };
         },
       }));
       const tx = {
-        select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
+        select: () => ({ from(table: unknown) {
+          assert.equal(table, players);
+          return { innerJoin: () => ({ innerJoin: () => ({ where(condition: SQL) {
+            const query = new PgDialect().sqlToQuery(condition);
+            assert.match(query.sql, /"clan_members"."status"/);
+            assert.ok(query.params.includes("active"));
+            assert.ok(query.params.includes("Nopanty_B_cup"));
+            return { limit: async () => storedPlayer ? [{ id: "player-a" }] : [] };
+          } }) }) };
+        } }),
         insert(table: unknown) {
           return { values(input: Record<string, unknown>) {
             return { onConflictDoUpdate(options: { target: unknown[]; set: Record<string, unknown> }) {
-              if (table === players) return { returning: async () => [{ id: "player-a", ...input }] };
               assert.equal(table, playerDiscordAccounts);
               assert.deepEqual(options.target, [playerDiscordAccounts.discordGuildId, playerDiscordAccounts.discordUserId]);
-              assert.equal(input.playerId, "player-a");
+              assert.equal(input.playerId, storedPlayer ? "player-a" : null);
               assert.equal(input.name, "현빈");
               assert.equal(input.birthYear, 1998);
               assert.equal(input.isAutoSync, false);
@@ -98,6 +98,7 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
       });
       return { state, member, saved, select, insert, info, warn, fetch, send, setNickname, patch, api,
         missPlayer: () => { storedPlayer = false; },
+        matchPlayer: () => { storedPlayer = true; },
         register: () => { registered = true; }, fail: (value: boolean) => { fail = value; } };
     }
 
@@ -149,13 +150,16 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
       s.missPlayer();
       const previous = { ...s.state, channelId: null } as VoiceState;
       await handleVoiceStateUpdate(previous, s.state);
-      assert.equal(s.api.mock.calls.length, 1);
-      assert.equal(s.insert.mock.calls.length, 0);
-      assert.equal(s.saved.size, 0);
-      assert.equal(s.warn.mock.calls.length, 1);
+      assert.equal(s.api.mock.calls.length, 0);
+      assert.equal(s.saved.size, 1);
+      assert.equal([...s.saved.values()][0].playerId, null);
+      assert.equal(s.warn.mock.calls.length, 0);
       assert.equal(s.patch.mock.calls.length, 0);
+      s.matchPlayer();
       await handleVoiceStateUpdate(previous, s.state);
-      assert.equal(s.api.mock.calls.length, 2);
+      assert.equal(s.saved.size, 1);
+      assert.equal([...s.saved.values()][0].playerId, "player-a");
+      assert.equal(s.api.mock.calls.length, 0);
     });
 
     await context.test("봇 계정과 현재 서버에서 연동된 회원은 제외한다", async (subtest) => {
