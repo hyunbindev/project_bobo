@@ -47,7 +47,11 @@ test("수집된 Discord 행은 등록 시 같은 ID로 연결하고 기존 설�
             assert.equal(options.set.discordDisplayName, undefined);
             assert.equal(options.set.discordUsername, undefined);
             accountWrites++;
-            return { returning: async () => [{ ...existing, ...options.set }] };
+            // Drizzle skips undefined values in the UPDATE clause.
+            const updates = Object.fromEntries(
+              Object.entries(options.set).filter(([, value]) => value !== undefined),
+            );
+            return { returning: async () => [{ ...existing, ...updates }] };
           } };
         } };
       },
