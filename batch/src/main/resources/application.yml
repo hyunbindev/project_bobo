@@ -7,6 +7,11 @@ spring:
     url: ${BATCH_DB_URL:jdbc:postgresql://localhost:5433/project_bobo}
     username: ${BATCH_DB_USERNAME:project_bobo}
     password: ${BATCH_DB_PASSWORD}
+  flyway:
+    default-schema: batch
+    schemas: batch,telemetry
+    locations: classpath:db/migration,classpath:db/{vendor}
+    create-schemas: true
   jpa:
     hibernate:
       ddl-auto: validate
@@ -15,6 +20,7 @@ spring:
       enabled: false
     jdbc:
       initialize-schema: never
+      table-prefix: batch.BATCH_
   quartz:
     job-store-type: memory
     wait-for-jobs-to-complete-on-shutdown: true

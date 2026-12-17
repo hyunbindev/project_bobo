@@ -18,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 	"spring.datasource.url=jdbc:h2:mem:batch",
 	"spring.datasource.username=sa",
 	"spring.datasource.password=",
-	"spring.batch.jdbc.initialize-schema=always"
+	"spring.flyway.default-schema=BATCH",
+	"spring.flyway.schemas=BATCH,TELEMETRY"
 })
 class BatchApplicationTests {
 
