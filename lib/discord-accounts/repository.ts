@@ -15,39 +15,45 @@ type DatabaseClient = Omit<typeof db, "$client">;
 
 export async function collectVoiceDiscordAccount(
     input: DiscordRegistrationIdentity & {
-        name: string;
-        birthYear: number;
-        nickname: string;
-        platform: PubgPlatform;
+        profile?: {name: string; birthYear: number; nickname: string; platform: PubgPlatform};
     },
 ) {
     const configuredClanId = process.env.PUBG_CLAN_ID?.trim();
     return db.transaction(async (tx) => {
-        const matches = await tx.select({id: players.id})
+        const {profile} = input;
+        const matches = profile ? await tx.select({id: players.id})
             .from(players)
             .innerJoin(clanMembers, eq(clanMembers.playerId, players.id))
             .innerJoin(clans, eq(clans.id, clanMembers.clanId))
             .where(and(
-                eq(players.name, input.nickname),
-                eq(players.platform, input.platform),
-                eq(clans.platform, input.platform),
+                eq(players.name, profile.nickname),
+                eq(players.platform, profile.platform),
+                eq(clans.platform, profile.platform),
                 eq(clanMembers.status, "active"),
                 configuredClanId ? eq(clans.pubgClanId, configuredClanId) : eq(clans.tag, "BOBO"),
             ))
-            .limit(2);
+            .limit(2) : [];
         const values = {
             discordGuildId: input.discordGuildId,
             discordUserId: input.discordUserId,
             discordDisplayName: input.discordDisplayName,
             discordUsername: input.discordUsername,
-            name: input.name,
-            birthYear: input.birthYear,
+            name: profile?.name,
+            birthYear: profile?.birthYear,
             playerId: matches.length === 1 ? matches[0].id : null,
             isAutoSync: false,
         };
         const [account] = await tx.insert(playerDiscordAccounts).values(values).onConflictDoUpdate({
             target: [playerDiscordAccounts.discordGuildId, playerDiscordAccounts.discordUserId],
-            set: {...values, updatedAt: new Date()},
+            set: {
+                discordDisplayName: values.discordDisplayName,
+                discordUsername: values.discordUsername,
+                name: profile?.name,
+                birthYear: profile?.birthYear,
+                playerId: profile ? values.playerId : undefined,
+                isAutoSync: profile ? false : undefined,
+                updatedAt: new Date(),
+            },
             setWhere: isNull(playerDiscordAccounts.playerId),
         }).returning({id: playerDiscordAccounts.id, playerId: playerDiscordAccounts.playerId});
         return account;

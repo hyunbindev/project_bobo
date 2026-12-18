@@ -78,15 +78,18 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
             return { onConflictDoUpdate(options: { target: unknown[]; set: Record<string, unknown> }) {
               assert.equal(table, playerDiscordAccounts);
               assert.deepEqual(options.target, [playerDiscordAccounts.discordGuildId, playerDiscordAccounts.discordUserId]);
-              assert.equal(input.playerId, storedPlayer ? "player-a" : null);
-              assert.equal(input.name, "현빈");
-              assert.equal(input.birthYear, 1998);
+              assert.equal(input.playerId, input.name && storedPlayer ? "player-a" : null);
               assert.equal(input.isAutoSync, false);
-              assert.equal(options.set.isAutoSync, false);
+              assert.equal(options.set.isAutoSync, input.name ? false : undefined);
               return { returning: async () => {
                 const key = `${input.discordGuildId}:${input.discordUserId}`;
-                saved.set(key, input);
-                return [{ id: "collected-member", ...input }];
+                const existing = saved.get(key);
+                const updates = Object.fromEntries(
+                  Object.entries(options.set).filter(([, value]) => value !== undefined),
+                );
+                const row = existing ? { ...existing, ...updates } : input;
+                saved.set(key, row);
+                return [{ id: "collected-member", ...row }];
               } };
             } };
           } };
@@ -133,16 +136,26 @@ test("음성 활동은 미연동 회원만 수집하고 DM·닉네임 변경을 
       assert.equal(s.insert.mock.calls.length, 0);
     });
 
-    await context.test("표시 이름 형식 오류·미래 출생연도는 계정 조회와 저장을 생략한다", async (subtest) => {
+    await context.test("Invalid display names still collect Discord data without changing registration details", async (subtest) => {
       const s = setup(subtest);
       const previous = { ...s.state, channelId: null } as VoiceState;
-      for (const displayName of ["일반닉네임", "현빈 50 / Nopanty_B_cup"]) {
-        s.member.displayName = displayName;
-        await handleVoiceStateUpdate(previous, s.state);
-      }
-      assert.equal(s.insert.mock.calls.length, 0);
+      const key = `${s.state.guild.id}:${s.state.id}`;
+
+      s.member.displayName = "ordinary-display-name";
+      await handleVoiceStateUpdate(previous, s.state);
+      assert.equal(s.saved.get(key)?.playerId, null);
+      assert.equal(s.saved.get(key)?.name ?? null, null);
+      assert.equal(s.saved.get(key)?.birthYear ?? null, null);
+
+      s.saved.set(key, { ...s.saved.get(key), name: "Stored Name", birthYear: 1998, isAutoSync: true });
+      s.member.displayName = "Test 50 / Nopanty_B_cup";
+      await handleVoiceStateUpdate(previous, s.state);
+      assert.equal(s.saved.get(key)?.discordDisplayName, s.member.displayName);
+      assert.equal(s.saved.get(key)?.playerId, null);
+      assert.equal(s.saved.get(key)?.name, "Stored Name");
+      assert.equal(s.saved.get(key)?.birthYear, 1998);
+      assert.equal(s.saved.get(key)?.isAutoSync, true);
       assert.equal(s.api.mock.calls.length, 0);
-      assert.equal(s.select.mock.calls.length, 2); // 등록 여부 조회만 실행
     });
 
     await context.test("PUBG 조회 실패는 저장·Discord 변경 없이 기록하고 다음 이벤트에서 재시도한다", async (subtest) => {

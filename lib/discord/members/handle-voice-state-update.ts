@@ -8,7 +8,19 @@ import {discordLogger} from "@/lib/logger";
 const pendingMembers = new Set<string>();
 const DISPLAY_NAME_PATTERN = /^\s*([가-힣A-Za-z]+)\s*(\d{2})\s*\/\s*([A-Za-z0-9_-]+)\s*$/;
 
-/** 기존 회원의 표시 이름을 파싱·검증하여 연동한다. DM·닉네임 변경은 실행하지 않는다. */
+function parseVoiceProfile(displayName: string) {
+    const match = displayName.match(DISPLAY_NAME_PATTERN);
+    if (!match) return;
+
+    const [, name, birthYearSuffix, nickname] = match;
+    const yearSuffix = Number.parseInt(birthYearSuffix, 10);
+    const birthYear = yearSuffix > 50 ? 1900 + yearSuffix : 2000 + yearSuffix;
+    if (birthYear > new Date().getFullYear() || name.length > 30 || nickname.length > 64) return;
+
+    return {name, birthYear, nickname, platform: "kakao" as const};
+}
+
+/** Discord 계정을 수집하고 유효한 표시 이름이 있으면 클랜원과 연결한다. */
 export async function handleVoiceStateUpdate(oldState: VoiceState, newState: VoiceState) {
     if (!newState.channelId || oldState.channelId === newState.channelId) return;
 
@@ -22,23 +34,11 @@ export async function handleVoiceStateUpdate(oldState: VoiceState, newState: Voi
 
         if (member.user.bot || await hasDiscordRegistration(identity)) return;
 
-        const match = member.displayName.match(DISPLAY_NAME_PATTERN);
-        if (!match) return;
-
-        const [, name, birthYearSuffix, pubgNickname] = match;
-        const yearSuffix = Number.parseInt(birthYearSuffix, 10);
-        const birthYear = yearSuffix > 50 ? 1900 + yearSuffix : 2000 + yearSuffix;
-        if (birthYear > new Date().getFullYear() || name.length > 30 || pubgNickname.length > 64) return;
-
         const account = await collectVoiceDiscordAccount({
             ...identity,
             discordUsername: member.user.username,
             discordDisplayName: member.displayName,
-            name,
-            birthYear,
-            nickname: pubgNickname,
-            // 기존 Discord 직접 등록 명령과 같은 카카오 플랫폼으로 조회한다.
-            platform: "kakao",
+            profile: parseVoiceProfile(member.displayName),
         });
         if (!account) return;
 
