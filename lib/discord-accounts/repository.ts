@@ -15,7 +15,7 @@ type DatabaseClient = Omit<typeof db, "$client">;
 
 export async function collectVoiceDiscordAccount(
     input: DiscordRegistrationIdentity & {
-        profile?: {name: string; birthYear: number; nickname: string; platform: PubgPlatform};
+        profile?: { name: string; birthYear: number; nickname: string; platform: PubgPlatform };
     },
 ) {
     const configuredClanId = process.env.PUBG_CLAN_ID?.trim();
