@@ -21,9 +21,9 @@ Activity에서 로그인하면 Playground가 확인한 Discord 계정 ID로 사�
 
 ## 운영 배포
 
-`Playground CI / CD`는 `playground/**` 또는 해당 워크플로 파일 변경을 검증합니다. `master`에 반영되면 기존 `production` SSH 설정을 사용하고, 기본 `/srv/project-bobo-playground` 체크아웃에서 검증한 커밋을 배포합니다. 처음 배포할 때 SSH 사용자가 체크아웃을 만들 수 있도록 상위 디렉터리 쓰기 권한이 필요합니다. 다른 경로는 GitHub 변수 `PLAYGROUND_DEPLOY_PATH`로 지정할 수 있습니다.
+`Playground CI / CD`는 `playground/**`, 공용 `.env.production.example` 또는 해당 워크플로 파일 변경을 `master` 대상 PR에서 검증합니다. `master`에 반영되면 기존 `production` SSH 설정을 사용하고, 기본 `/srv/project-bobo-playground` 체크아웃에서 검증한 커밋을 배포합니다. 처음 배포할 때 SSH 사용자가 체크아웃을 만들 수 있도록 상위 디렉터리 쓰기 권한이 필요합니다. 다른 경로는 GitHub 변수 `PLAYGROUND_DEPLOY_PATH`로 지정할 수 있습니다.
 
-1. 운영 서버에서 `playground/.env.production.example`을 BOBO Clan 배포 경로의 `.env.playground`로 복사하고 실제 값을 설정합니다. PostgreSQL 주소는 기존 Docker 서비스 이름인 `postgres`를 사용합니다. Playground DB 계정에는 지정한 DB에 접속하고 `playground`, `music` 스키마를 마이그레이션할 권한이 필요합니다.
+1. 운영 서버의 기존 `/srv/project-bobo/.env.production`에 리포지토리 루트의 `.env.production.example`을 참고해 Playground 전용 키를 추가합니다. PostgreSQL 주소는 기존 Docker 서비스 이름인 `postgres`를 사용합니다. Playground DB 계정에는 지정한 DB에 접속하고 `playground`, `music` 스키마를 마이그레이션할 권한이 필요합니다. PostHog와 로그 설정은 같은 파일의 기존 값을 사용합니다.
 2. 기존 Cloudflare Tunnel의 `music.boboclan.win` 공개 호스트 이름을 `http://bobo-playground:3100`에 연결합니다. Discord Activity 루트 매핑의 대상은 `music.boboclan.win`입니다.
 3. `master`에서 Playground 워크플로를 실행합니다. 이미지 빌드와 Drizzle 마이그레이션이 성공하면 Playground 컨테이너를 교체하고 헬스체크를 기다립니다.
 

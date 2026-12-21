@@ -3,19 +3,20 @@ logging {
   format = "json"
 }
 
-// Collect this Compose project. Exclude the collectors to avoid collecting their own logs.
+// Collect BOBO Clan and Playground. Exclude the collectors to avoid their own logs.
 discovery.docker "bobo" {
   host             = "unix:///var/run/docker.sock"
   refresh_interval = "15s"
-
-  filter {
-    name   = "label"
-    values = ["com.docker.compose.project=" + sys.env("TARGET_COMPOSE_PROJECT")]
-  }
 }
 
 discovery.relabel "bobo" {
   targets = discovery.docker.bobo.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "(" + sys.env("TARGET_COMPOSE_PROJECT") + "|project-bobo-playground)"
+    action        = "keep"
+  }
 
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
@@ -56,7 +57,7 @@ loki.process "bobo" {
   }
 
   stage.match {
-    selector = "{service_name=\"app\"}"
+    selector = "{service_name=~\"app|playground\"}"
 
     stage.decolorize {}
 
@@ -157,7 +158,7 @@ prometheus.relabel "containers" {
   }
   rule {
     source_labels = ["__name__", "container_label_com_docker_compose_project"]
-    regex         = "up;.*|container_.*;" + sys.env("TARGET_COMPOSE_PROJECT")
+    regex         = "up;.*|container_.*;(" + sys.env("TARGET_COMPOSE_PROJECT") + "|project-bobo-playground)"
     action        = "keep"
   }
   rule {
