@@ -1,4 +1,5 @@
 import { Client, GatewayIntentBits } from "discord.js";
+import { discordLogger } from "@/lib/logger";
 
 const state = globalThis as typeof globalThis & {
   playgroundBot?: Client;
@@ -12,6 +13,7 @@ export function connect(token: string) {
     });
     state.playgroundBot = bot;
     state.playgroundLogin = bot.login(token).then(() => {
+      discordLogger.info({ event: "discord.login_succeeded" }, "Playground Discord 봇 연결 완료");
       const close = () => void bot.destroy();
       process.once("SIGTERM", close);
       process.once("SIGINT", close);
@@ -19,7 +21,7 @@ export function connect(token: string) {
       state.playgroundLogin = undefined;
       state.playgroundBot = undefined;
       await bot.destroy();
-      console.error("Playground Discord login failed");
+      discordLogger.error({ event: "discord.login_failed" }, "Playground Discord 봇 로그인 실패");
     });
   }
   return state.playgroundLogin;

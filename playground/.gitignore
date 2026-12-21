@@ -1,4 +1,5 @@
 node_modules/
+certificates/
 .next/
 out/
 .env*

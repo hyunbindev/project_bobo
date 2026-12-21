@@ -5,24 +5,39 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="aa6755aa-f370-4b93-a3ff-fddd3b5f2996" name="변경" comment="">
-      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.dockerignore" beforeDir="false" afterPath="$PROJECT_DIR$/.dockerignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/recap/2026/battles.sql" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/battles.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/recap/2026/recap-data.ts" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap-data.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/recap/2026/recap-story.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap-story.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/recap/2026/recap.module.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/recap/2026/recap.module.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/next.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/next.config.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="DatabaseLocalColorSettings">
-    <colors>
-      <entry key="1f28efad-a7d5-4778-b6da-486b97df70c9" value="" />
-      <entry key="783869f2-7d53-4c06-94d1-a1d561cd2d2b" value="" />
-    </colors>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$/batch">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <task path="$PROJECT_DIR$/batch">
+          <activation />
+        </task>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="batch" type="f1a62948:ProjectNode" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -41,61 +56,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0000000001615965" />
-      <entry key="S10" value="1.0000393719645635" />
-      <entry key="S30" value="1.157155703692996" />
-      <entry key="S60" value="2.253258990081232" />
-      <entry key="M2" value="4.617561497976119" />
-      <entry key="M5" value="9.802790752577057" />
-      <entry key="M10" value="16.96858228919797" />
-      <entry key="M15" value="22.609012953526527" />
-      <entry key="M30" value="34.11584228542506" />
-      <entry key="H1" value="49.06007787090501" />
-      <entry key="H2" value="74.59193250608163" />
-      <entry key="H4" value="147.21266494216" />
-      <entry key="D1" value="505.7292709072055" />
-      <entry key="W1" value="661.8167514155402" />
+      <entry key="MS100" value="1.026460791011335" />
+      <entry key="MS500" value="1.4851159196849752" />
+      <entry key="S2" value="2.113194821857197" />
+      <entry key="S5" value="2.98339921883261" />
+      <entry key="S10" value="4.266583494285657" />
+      <entry key="S30" value="8.294926692574066" />
+      <entry key="S60" value="11.12824720763365" />
+      <entry key="M2" value="13.225590041620041" />
+      <entry key="M5" value="14.829411307369687" />
+      <entry key="M10" value="15.845977802963533" />
+      <entry key="M15" value="16.937694916664668" />
+      <entry key="M30" value="22.089340580697403" />
+      <entry key="H1" value="39.75853971995351" />
+      <entry key="H2" value="82.5375793132146" />
+      <entry key="H4" value="165.3829362215044" />
+      <entry key="D1" value="598.011573246635" />
+      <entry key="W1" value="831.4178572678476" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="9.24E-322" />
-      <entry key="S60" value="4.295843671143176E-161" />
-      <entry key="M2" value="9.269106267404563E-81" />
-      <entry key="M5" value="1.4703909223145677E-32" />
-      <entry key="M10" value="1.714870584594705E-16" />
-      <entry key="M15" value="3.8889493718032223E-11" />
-      <entry key="M30" value="8.84808193076773E-6" />
-      <entry key="H1" value="0.004646386747778288" />
-      <entry key="H2" value="0.14747406730434157" />
-      <entry key="H4" value="1.053015984606469" />
-      <entry key="D1" value="6.226295874376013" />
-      <entry key="W1" value="8.536550011257079" />
+      <entry key="S10" value="3.412368001021647E-266" />
+      <entry key="S30" value="3.243535236196678E-89" />
+      <entry key="S60" value="5.695204330133098E-45" />
+      <entry key="M2" value="7.546657757002833E-23" />
+      <entry key="M5" value="1.4161258876450958E-9" />
+      <entry key="M10" value="3.7631448120489554E-5" />
+      <entry key="M15" value="0.0011229677582924966" />
+      <entry key="M30" value="0.03351071352521297" />
+      <entry key="H1" value="0.18313626699291063" />
+      <entry key="H2" value="0.4468336493373326" />
+      <entry key="H4" value="1.0318672234748583" />
+      <entry key="D1" value="6.180096286773154" />
+      <entry key="W1" value="9.320653338542009" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9930924954370359" />
-      <entry key="MS500" value="0.9986146661010289" />
-      <entry key="S2" value="0.9996534864594093" />
-      <entry key="S5" value="0.999861380333956" />
-      <entry key="S10" value="0.9999700414165148" />
-      <entry key="S30" value="1.1571078049770505" />
-      <entry key="S60" value="2.253147696549886" />
-      <entry key="M2" value="4.617379069029585" />
-      <entry key="M5" value="9.802343399743487" />
-      <entry key="M10" value="16.967995400448686" />
-      <entry key="M15" value="22.60843872102451" />
-      <entry key="M30" value="34.11539484400172" />
-      <entry key="H1" value="49.06440559831318" />
-      <entry key="H2" value="74.73913079244187" />
-      <entry key="H4" value="148.26525735507659" />
-      <entry key="D1" value="511.9552191636168" />
-      <entry key="W1" value="670.3532338586792" />
+      <entry key="MS100" value="0.07823319606496806" />
+      <entry key="MS500" value="0.7853470638090689" />
+      <entry key="S2" value="1.7537422391680177" />
+      <entry key="S5" value="2.7439278411875296" />
+      <entry key="S10" value="4.080743357924397" />
+      <entry key="S30" value="8.165607880123755" />
+      <entry key="S60" value="11.039720551521912" />
+      <entry key="M2" value="13.172434895193998" />
+      <entry key="M5" value="14.805475867253929" />
+      <entry key="M10" value="15.83354149911025" />
+      <entry key="M15" value="16.930374706976366" />
+      <entry key="M30" value="22.11853120491713" />
+      <entry key="H1" value="39.939431297149504" />
+      <entry key="H2" value="82.98318721457237" />
+      <entry key="H4" value="166.41401417408278" />
+      <entry key="D1" value="604.191259363582" />
+      <entry key="W1" value="840.738427557584" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -107,36 +122,69 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;feature/recap&quot;,
-    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
-    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_interpreter_path&quot;: &quot;node&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;npm.Next.js: 서버 측.executor&quot;: &quot;Run&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Gradle.batch 빌드.executor": "Run",
+    "Gradle.batch.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "Spring Boot.BatchApplication.executor": "Run",
+    "git-widget-placeholder": "feature/batch-bootstrap",
+    "js.debugger.nextJs.config.created.client": "true",
+    "js.debugger.nextJs.config.created.server": "true",
+    "kotlin-language-version-configured": "true",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_interpreter_path": "node",
+    "nodejs_package_manager_path": "npm",
+    "npm.Next.js: 서버 측.executor": "Run",
+    "ts.external.directory.path": "C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external"
   },
-  &quot;keyToStringList&quot;: {
-    &quot;DatabaseDriversLRU&quot;: [
-      &quot;postgresql&quot;
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql"
     ]
   }
-}</component>
-  <component name="RunManager" selected="npm.Next.js: 서버 측">
+}]]></component>
+  <component name="RunManager" selected="Spring Boot.BatchApplication">
+    <configuration name="batch" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
+      <ExternalSystemSettings>
+        <option name="executionName" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$/batch" />
+        <option name="externalSystemIdString" value="GRADLE" />
+        <option name="scriptParameters" />
+        <option name="taskDescriptions">
+          <list />
+        </option>
+        <option name="taskNames">
+          <list />
+        </option>
+        <option name="vmOptions" />
+      </ExternalSystemSettings>
+      <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
+      <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
+      <ExternalSystemDebugDisabled>false</ExternalSystemDebugDisabled>
+      <DebugAllEnabled>false</DebugAllEnabled>
+      <RunAsTest>false</RunAsTest>
+      <GradleProfilingDisabled>false</GradleProfilingDisabled>
+      <GradleCoverageDisabled>false</GradleCoverageDisabled>
+      <method v="2" />
+    </configuration>
     <configuration name="Next.js: 클라이언트 측에서 디버그" type="JavascriptDebugType" uri="http://localhost:3000/">
       <method v="2" />
+    </configuration>
+    <configuration name="BatchApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+      <module name="batch.main" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.bobo.batch.BatchApplication" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
     </configuration>
     <configuration name="Next.js: 서버 측" type="js.build_tools.npm">
       <package-json value="$PROJECT_DIR$/package.json" />
@@ -148,6 +196,11 @@
       <envs />
       <method v="2" />
     </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Gradle.batch" />
+      </list>
+    </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
