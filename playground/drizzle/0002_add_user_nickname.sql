@@ -1,0 +1,1 @@
+ALTER TABLE "playground"."users" ADD COLUMN "nickname" text;
