@@ -1,6 +1,6 @@
 import type {ReactNode} from "react";
 import Link from "next/link";
-import styles from "./policies.module.css";
+import styles from "@/components/policies/policies.module.css";
 
 export default function PolicyLayout({children}: {children: ReactNode}) {
     return (

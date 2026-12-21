@@ -1,5 +1,1 @@
-import {MusicOverview} from "./_components/music-overview";
-
-export default function Home() {
-    return <MusicOverview/>;
-}
+export {default, metadata} from "./now-playing/page";

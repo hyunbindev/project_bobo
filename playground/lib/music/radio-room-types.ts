@@ -1,9 +1,10 @@
 import type { TrackEntry, TrackPreview } from "@/components/music/track-entry";
 
-export type RoomTrack = TrackEntry & { requestedBy: string };
+export type RoomTrack = TrackEntry & { requestedBy: string; requestedByName?: string };
 export type RadioPlayback = { track: RoomTrack; positionSeconds: number; startedAt: number | null; preparationId?: string };
 export type RadioRoomState = {
     channelId: string;
+    hostUserId: string | null;
     queue: RoomTrack[];
     playback: RadioPlayback | null;
     canGoBack: boolean;
@@ -13,7 +14,7 @@ export type RadioCommand =
     | { action: "add"; track: TrackPreview }
     | { action: "remove"; id: string }
     | { action: "select"; id: string }
-    | { action: "ready"; preparationId: string }
+    | { action: "ready"; preparationId: string; duration?: number }
     | { action: "ended"; id: string; startedAt: number }
     | { action: "play" | "pause" | "next" | "previous" };
 

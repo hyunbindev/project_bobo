@@ -50,9 +50,15 @@ a {
 
 .room-status {
     justify-self: end;
+    min-width: 0;
+    max-width: 100%;
     color: var(--color-accent);
     font-size: var(--text-caption);
 }
+
+.discord-profile { display: flex; align-items: center; gap: var(--space-2); }
+.discord-profile-label { display: grid; min-width: 0; }
+.discord-profile-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .room-body {
     position: relative;
@@ -493,9 +499,12 @@ h2 {
 .radio-stage-glow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(0 0 0 / .55)); }
 .radio-participants { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-2); }
 .radio-participants ul { list-style: none; padding: 0; margin: 0; display: flex; flex: 1; min-width: 0; gap: 6px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--color-scroll-thumb) transparent; }
-.radio-participants li { display: flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--text-caption); padding: 4px 8px 4px 4px; border-radius: 999px; background: var(--color-search); }
-.radio-avatar { position: relative; display: grid; place-items: center; inline-size: 24px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--color-search-hover); }
-.radio-avatar img { position: absolute; inset: 0; object-fit: cover; }
+.radio-participants li { flex: none; }
+.radio-participant { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--text-caption); padding: 4px 8px 4px 4px; border-radius: 999px; background: var(--color-search); }
+.radio-host-icon { display: inline-flex; align-items: center; color: #facc15; }
+.avatar { display: grid; flex: none; inline-size: 24px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--color-search-hover); }
+.avatar > [data-slot="avatar-image"] { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.avatar > [data-slot="avatar-fallback"] { display: grid; place-items: center; }
 .radio-broadcast { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; width: min(100%, 520px); margin: auto; gap: clamp(8px, 3vw, 24px); }
 .radio-artwork { display: grid; place-items: center; width: min(100%, 260px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 35% 20%, var(--color-cover-light), var(--color-cover-dark)); color: var(--color-on-cover); }
 .radio-artwork .track-card-thumbnail { margin: 0; border-radius: inherit; background: transparent; }
@@ -534,6 +543,20 @@ h2 {
 .track-row-main > .track-card-thumbnail { margin: 0; border-radius: 6px; }
 .track-row-label { display: grid; min-width: 0; text-decoration: none; }
 .track-row-label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cursor-tooltip {
+    position: fixed;
+    z-index: 100;
+    max-inline-size: min(20rem, calc(100vw - 16px));
+    padding: 6px 10px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
+    background: var(--color-search-hover);
+    color: var(--color-text);
+    font-size: var(--text-caption);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+.cursor-tooltip .radio-participant { padding: 0; background: transparent; white-space: normal; }
 .radio-track .sliding-title > span { display: inline-block; width: max-content; white-space: nowrap; }
 .radio-track .sliding-title[data-overflow="true"] > span {
     animation: slide-track-title var(--title-duration) linear infinite alternate;

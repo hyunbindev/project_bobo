@@ -110,7 +110,7 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
     clockOffsetMs: number;
     roomToken: string;
     volume: number;
-    onReady: (preparationId: string) => Promise<boolean>;
+    onReady: (preparationId: string, duration: number) => Promise<boolean>;
     onEnded: (id: string, startedAt: number) => void;
     onLoadingChange: (state: AudioLoadingState) => void;
 }) {
@@ -193,7 +193,7 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
         if (preparationId) {
             if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && reportedPreparation.current !== preparationId) {
                 reportedPreparation.current = preparationId;
-                void onReady(preparationId).then((accepted) => {
+                void onReady(preparationId, element.duration).then((accepted) => {
                     if (!accepted && reportedPreparation.current === preparationId) reportedPreparation.current = null;
                 });
             }

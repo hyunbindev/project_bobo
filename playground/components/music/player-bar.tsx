@@ -1,7 +1,6 @@
 import { Music2, Volume2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { playbackPosition, type RadioPlayback } from "@/lib/music/radio-room-types";
-import { radioPreview } from "./radio-preview";
 import { TrackThumbnail } from "./track-card";
 import { SlidingTitle } from "./sliding-title";
 
@@ -9,8 +8,8 @@ function formatTime(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function PlayerBar({ showRadioPreview, playback, clockOffsetMs, volume, onVolumeChange, loading, children }: {
-  showRadioPreview: boolean; playback: RadioPlayback | null; clockOffsetMs: number;
+export function PlayerBar({ playback, clockOffsetMs, volume, onVolumeChange, loading, children }: {
+  playback: RadioPlayback | null; clockOffsetMs: number;
   volume: number; onVolumeChange: (volume: number) => void;
   loading: boolean;
   children: ReactNode;
@@ -22,9 +21,9 @@ export function PlayerBar({ showRadioPreview, playback, clockOffsetMs, volume, o
     const timer = setInterval(() => setNow(Date.now() + clockOffsetMs), 250);
     return () => clearInterval(timer);
   }, [startedAt, clockOffsetMs]);
-  const track = playback?.track ?? (showRadioPreview ? radioPreview : null);
-  const title = track?.title ?? playback?.track.videoId ?? "재생 중인 곡 없음";
-  const elapsed = Math.floor(playback ? playbackPosition(playback, now) : showRadioPreview ? radioPreview.elapsed : 0);
+  const track = playback?.track;
+  const title = track?.title ?? track?.videoId ?? "재생 중인 곡 없음";
+  const elapsed = Math.floor(playback ? playbackPosition(playback, now) : 0);
   const duration = track?.duration ?? 0;
   return (
     <footer className="player-bar" aria-label="재생 상태">

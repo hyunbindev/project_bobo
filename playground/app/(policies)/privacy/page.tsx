@@ -1,31 +1,7 @@
+import {PrivacyDocument} from "@/components/policies/privacy-document";
+
 export const metadata = {title: "개인정보처리방침 · BOBO Playground"};
 
 export default function PrivacyPage() {
-    return (
-        <article>
-            <h1>BOBO Playground 개인정보처리방침</h1>
-            <p>최종 수정일 <time dateTime="2026-12-21">2026년 12월 21일</time></p>
-
-            <h2>처리하는 정보와 목적</h2>
-            <ul>
-                <li>Discord 사용자 ID와 표시 이름, Playground 계정 등록 시각을 서비스 계정 식별과 관리에 사용합니다.</li>
-                <li>Discord의 Activity 및 채널 식별 정보, 참가자 표시 이름과 아바타를 참가 확인과 목록 표시에 사용합니다.</li>
-                <li>곡 검색어, 선택한 곡, 대기열과 재생 상태를 검색과 공동 재생에 사용합니다. 대기열과 현재 곡은 같은 라디오 방 참가자에게 표시됩니다.</li>
-                <li>Discord 인증 토큰은 계정과 Activity 참가 여부를 확인하는 데 사용합니다. 오류와 요청 상태는 서비스 진단을 위한 로그에 기록될 수 있습니다.</li>
-            </ul>
-
-            <h2>외부 서비스</h2>
-            <p>인증과 참가 확인에 Discord를 사용합니다. 활동 상태 표시 권한을 허용한 경우 곡명, 아티스트, 썸네일을 Discord로 보내 프로필에 표시할 수 있습니다.
-                검색과 음원 재생에는 YouTube의 검색 및 콘텐츠 서버를 이용합니다.</p>
-            <p>운영 환경에서 분석 기능을 활성화한 경우, PostHog가 오류 원인과 사용 흐름을 파악하기 위한 이용 이벤트 및 세션 리플레이 데이터를 처리할 수 있습니다.</p>
-
-            <h2>보관과 삭제</h2>
-            <p>서비스 계정 정보는 데이터베이스에 저장합니다. 대기열과 재생 상태는 서버 메모리에 두고, 마지막 라디오 연결이 끊긴 뒤 30초 동안 재접속이 없으면 해당 방 상태를 삭제합니다.
-                Activity를 종료하는 것과 저장된 계정 정보의 삭제 요청은 별개의 절차입니다.</p>
-
-            <h2>개인정보 문의 및 권리 행사</h2>
-            <p>저장된 정보의 열람, 정정 또는 삭제를 요청하려면 Discord 앱 프로필에 안내된 지원 서버에서 운영자에게 문의해 주세요.
-                운영자는 요청자의 계정을 확인하는 데 필요한 정보를 안내합니다. 비밀번호나 Discord 인증 토큰을 보내지 마세요.</p>
-        </article>
-    );
+    return <PrivacyDocument/>;
 }

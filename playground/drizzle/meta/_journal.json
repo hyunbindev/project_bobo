@@ -22,6 +22,13 @@
       "when": 1797751689789,
       "tag": "0002_add_user_nickname",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797836203090,
+      "tag": "0003_add_playlists",
+      "breakpoints": true
     }
   ]
 }

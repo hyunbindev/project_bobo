@@ -1,12 +1,11 @@
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import type {RadioPlayback} from "@/lib/music/radio-room-types";
-import type {TrackEntry} from "./track-entry";
-import {TrackList} from "./track-list";
+import {TrackList, type QueueTrack} from "./track-list";
 
 export function QueuePanel({tracks, playback, onRemove, onSelect, status}: {
-    tracks: TrackEntry[];
+    tracks: QueueTrack[];
     playback: RadioPlayback | null;
-    onRemove: (id: string) => void;
+    onRemove?: (id: string) => void;
     onSelect?: (id: string) => void;
     status: string | null;
 }) {

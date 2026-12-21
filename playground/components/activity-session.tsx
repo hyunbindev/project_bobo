@@ -24,6 +24,7 @@ type ActivitySession = {
     instanceId: string | null;
     channelId: string | null;
     user: PlaygroundUser | null;
+    profile: Participant | null;
     radio: { channelId: string; roomToken: string } | null;
     radioError: string | null;
     participants: Participant[];
@@ -32,7 +33,7 @@ type ActivitySession = {
 };
 
 const initialSession: ActivitySession = {
-    status: "미리보기", instanceId: null, channelId: null, user: null, radio: null, radioError: null,
+    status: "미리보기", instanceId: null, channelId: null, user: null, profile: null, radio: null, radioError: null,
     participants: [], participantStatus: "preview",
     setRichPresence: null,
 };
@@ -44,7 +45,7 @@ export function useActivitySession() {
 
 type ConnectedParticipants = Awaited<ReturnType<DiscordSDK["commands"]["getActivityInstanceConnectedParticipants"]>>;
 
-function participantAvatar(user: ConnectedParticipants["participants"][number]) {
+function participantAvatar(user: Pick<ConnectedParticipants["participants"][number], "id" | "avatar" | "discriminator">) {
     if (!/^\d+$/.test(user.id)) return undefined;
     if (user.avatar && /^(?:a_)?[a-f0-9]{32}$/i.test(user.avatar)) {
         return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`;
@@ -161,6 +162,11 @@ export function ActivitySessionProvider({children}: { children: ReactNode }) {
             setSession((current) => ({
                 ...current, status: "Discord 연결됨", instanceId: client.instanceId, channelId: client.channelId,
                 user: token.user ?? null,
+                profile: {
+                    id: authenticated.user.id,
+                    name: token.user?.nickname || authenticated.user.username,
+                    avatarUrl: participantAvatar(authenticated.user),
+                },
                 setRichPresence,
             }));
             void joinRadio(client.instanceId, token.access_token);

@@ -1,0 +1,60 @@
+name: project-bobo-playground
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  playground-migrate:
+    image: bobo-playground-migrator:local
+    build:
+      context: .
+      target: migrator
+    restart: "no"
+    environment:
+      PLAYGROUND_DATABASE_URL: ${PLAYGROUND_DATABASE_URL:?Set PLAYGROUND_DATABASE_URL}
+    networks: [db]
+    logging: *logging
+
+  playground:
+    image: bobo-playground:local
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_MUSIC_CLIENT_ID: ${NEXT_PUBLIC_MUSIC_CLIENT_ID:?Set NEXT_PUBLIC_MUSIC_CLIENT_ID}
+        NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-https://us.i.posthog.com}
+    restart: unless-stopped
+    init: true
+    environment:
+      PLAYGROUND_DATABASE_URL: ${PLAYGROUND_DATABASE_URL:?Set PLAYGROUND_DATABASE_URL}
+      NEXT_PUBLIC_MUSIC_CLIENT_ID: ${NEXT_PUBLIC_MUSIC_CLIENT_ID:?Set NEXT_PUBLIC_MUSIC_CLIENT_ID}
+      DISCORD_ACTIVITY_CLIENT_SECRET: ${DISCORD_ACTIVITY_CLIENT_SECRET:?Set DISCORD_ACTIVITY_CLIENT_SECRET}
+      DISCORD_ACTIVITY_BOT_TOKEN: ${DISCORD_ACTIVITY_BOT_TOKEN:?Set DISCORD_ACTIVITY_BOT_TOKEN}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_WEB_ENABLED: ${LOG_WEB_ENABLED:-true}
+      LOG_DISCORD_ENABLED: ${LOG_DISCORD_ENABLED:-true}
+    ports:
+      - "127.0.0.1:${PLAYGROUND_PORT:-3100}:3100"
+    networks:
+      frontend:
+        aliases: [bobo-playground]
+      db:
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging: *logging
+
+networks:
+  frontend:
+    external: true
+    name: project-bobo_bobo_frontend
+  db:
+    external: true
+    name: project-bobo_db_access

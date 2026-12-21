@@ -26,7 +26,10 @@ export async function POST(request: Request) {
             headers: {Authorization: authorization}, cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error",
         });
         if (!authResponse.ok) return reply({error: "Discord 인증을 확인하지 못했어요."}, authResponse.status === 401 ? 401 : 502);
-        const auth = await authResponse.json() as {application?: {id: string}; user?: {id: string}};
+        const auth = await authResponse.json() as {
+            application?: {id: string};
+            user?: {id: string; global_name?: string | null; username?: string};
+        };
         const discordUserId = auth.user?.id;
         if (auth.application?.id !== appId || !discordUserId) return reply({error: "이 Activity에서 발급한 Discord 인증이 필요해요."}, 403);
 
@@ -54,7 +57,8 @@ export async function POST(request: Request) {
             !instance.users?.includes(discordUserId) || !channelId || !/^\d{17,20}$/.test(channelId)) {
             return reply({error: "이 Activity에서 접속 중인 채널을 확인하지 못했어요."}, 403);
         }
-        return reply({channelId, roomToken: admitRadioListener(channelId, discordUserId)});
+        const displayName = auth.user?.global_name?.trim() || auth.user?.username?.trim();
+        return reply({channelId, roomToken: admitRadioListener(channelId, discordUserId, displayName)});
     } catch {
         return reply({error: "Discord 방을 확인하는 중 연결에 실패했어요."}, 502);
     }

@@ -1,7 +1,6 @@
 "use client";
 
 import {useEffect, useRef, useState, type ReactNode} from "react";
-import {usePathname} from "next/navigation";
 import ActivityStatus from "../activity-status";
 import {useActivitySession} from "../activity-session";
 import {MusicSideMenu} from "./music-side-menu";
@@ -11,13 +10,12 @@ import type {TrackEntry, TrackPreview} from "./track-entry";
 import {TrackInput} from "./track-input";
 import {RightSidebar} from "../ui/right-sidebar";
 import {SearchResults, type SearchResult} from "./search-results";
-import {RadioRoomContext, useRadioConnection} from "./use-radio-room";
+import {RadioRoomContext, useRadioConnection} from "@/hooks/music/use-radio-room";
 import {RadioAudioPlayer, type AudioLoadingState} from "./radio-audio-player";
 
 export function PlaygroundLayout({children}: { children: ReactNode }) {
-    const pathname = usePathname();
     const activity = useActivitySession();
-    const radio = useRadioConnection(activity.radio);
+    const radio = useRadioConnection(activity.radio, activity.user?.discordUserId);
     const playback = radio.room?.playback ?? null;
     const {setRichPresence} = activity;
     const listening = playback?.startedAt != null;
@@ -31,6 +29,10 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
         (audioLoading?.trackId !== playback.track.id || audioLoading.loading));
     const preview = activity.participantStatus === "preview";
     const [tracks, setTracks] = useState<TrackEntry[]>([]);
+    const queueTracks = radio.room?.queue.map((track) => {
+        const requester = activity.participants.find(({id}) => id === track.requestedBy);
+        return {...track, requestedByName: requester?.name ?? track.requestedByName, requestedByAvatarUrl: requester?.avatarUrl};
+    }) ?? (preview ? tracks : []);
     const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
     const searchRequest = useRef<AbortController | null>(null);
 
@@ -131,18 +133,21 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
                     )}
                 </main>
                 <RightSidebar>
-                    <QueuePanel tracks={radio.room?.queue ?? (preview ? tracks : [])} playback={playback} onRemove={removeTrack}
-                        onSelect={activity.radio ? (id) => void radio.send({action: "select", id}) : undefined}
+                    <QueuePanel tracks={queueTracks} playback={playback}
+                        onRemove={radio.isHost || preview ? removeTrack : undefined}
+                        onSelect={radio.isHost ? (id) => void radio.send({action: "select", id}) : undefined}
                         status={activity.radioError ?? radio.error ?? (!preview && !radio.room ? "라디오 방에 연결 중이에요." : null)}/>
                 </RightSidebar>
             </div>
-            <PlayerBar showRadioPreview={preview && pathname === "/now-playing"} playback={playback} loading={loading}
+            <PlayerBar playback={playback} loading={loading}
                 clockOffsetMs={radio.clockOffsetMs} volume={volume} onVolumeChange={setVolume}>
                 {playback && activity.radio && <RadioAudioPlayer key={playback.track.id} playback={playback} clockOffsetMs={radio.clockOffsetMs}
                     roomToken={activity.radio.roomToken} volume={volume}
                     onLoadingChange={setAudioLoading}
-                    onReady={(preparationId) => radio.send({action: "ready", preparationId})}
-                    onEnded={(id, startedAt) => void radio.send({action: "ended", id, startedAt})}/>}
+                    onReady={(preparationId, duration) => radio.send({action: "ready", preparationId, duration})}
+                    onEnded={(id, startedAt) => {
+                        if (radio.isHost) void radio.send({action: "ended", id, startedAt});
+                    }}/>}
             </PlayerBar>
         </div>
     );

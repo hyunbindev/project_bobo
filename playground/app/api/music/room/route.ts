@@ -1,5 +1,6 @@
 import { getRadioAdmission, subscribeToRadioRoom, updateRadioRoom } from "@/lib/music/radio-room-service";
 import type { RadioCommand, RadioRoomState } from "@/lib/music/radio-room-types";
+import { webLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -16,7 +17,7 @@ export function GET(request: Request) {
         start(controller) {
             const send = (state: RadioRoomState) =>
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify({...state, serverTime: Date.now()})}\n\n`));
-            const unsubscribe = subscribeToRadioRoom(admission.channelId, send);
+            const unsubscribe = subscribeToRadioRoom(admission, send);
             let closed = false;
             function close() {
                 if (closed) return;
@@ -66,7 +67,10 @@ function parseCommand(value: unknown): RadioCommand | null {
                 ? {action: value.action, id: value.id} : null;
         case "ready":
             return "preparationId" in value && typeof value.preparationId === "string" && /^[\da-f-]{36}$/i.test(value.preparationId)
-                ? {action: "ready", preparationId: value.preparationId} : null;
+                ? {action: "ready", preparationId: value.preparationId,
+                    duration: "duration" in value && typeof value.duration === "number" && Number.isFinite(value.duration) &&
+                    value.duration > 0 ? value.duration : undefined}
+                : null;
         case "ended":
             return "id" in value && typeof value.id === "string" && /^[\da-f-]{36}$/i.test(value.id) &&
                 "startedAt" in value && typeof value.startedAt === "number" && Number.isSafeInteger(value.startedAt)
@@ -84,7 +88,15 @@ export async function POST(request: Request) {
     if (!admission) return errorResponse("Activity에 다시 연결해 주세요.", 401);
     const command = parseCommand(await request.json().catch(() => null));
     if (!command) return errorResponse("재생 요청을 확인해 주세요.", 400);
-    if (!updateRadioRoom(admission, command)) {
+    let result;
+    try {
+        result = await updateRadioRoom(admission, command);
+    } catch {
+        webLogger.warn({event: "music.playlist_write_failed", action: command.action}, "재생목록 변경 실패");
+        return errorResponse("재생목록을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", 503);
+    }
+    if (result === "forbidden") return errorResponse("재생과 대기열 관리는 방장만 할 수 있어요.", 403);
+    if (!result) {
         const message = command.action === "select" ? "이 곡은 대기열에 없어요."
             : command.action === "remove" ? "현재 재생 중인 곡은 삭제할 수 없어요."
             : "대기열에 최대 100곡까지 담을 수 있어요.";
