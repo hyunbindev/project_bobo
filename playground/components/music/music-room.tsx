@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import ActivityStatus from "../activity-status";
 import {useActivitySession} from "../activity-session";
 import {MusicSideMenu} from "./music-side-menu";
@@ -11,7 +11,7 @@ import {TrackInput} from "./track-input";
 import {RightSidebar} from "../ui/right-sidebar";
 import {SearchResults, type SearchResult} from "./search-results";
 import {RadioRoomContext, useRadioConnection} from "@/hooks/music/use-radio-room";
-import {RadioAudioPlayer, type AudioLoadingState} from "./radio-audio-player";
+import {RadioAudioPlayer, type AudioLoadingState, type RadioAudioControls} from "./radio-audio-player";
 
 export function PlaygroundLayout({children}: { children: ReactNode }) {
     const activity = useActivitySession();
@@ -25,6 +25,12 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
     const artwork = playback?.track.thumbnail;
     const [volume, setVolume] = useState(.7);
     const [audioLoading, setAudioLoading] = useState<AudioLoadingState | null>(null);
+    const audio = useRef<RadioAudioControls>(null);
+    const [blockedTrackId, setBlockedTrackId] = useState<string | null>(null);
+    const onAutoplayBlockedChange = useCallback((trackId: string, blocked: boolean) => {
+        setBlockedTrackId((current) => blocked ? trackId : current === trackId ? null : current);
+    }, []);
+    const soundBlocked = Boolean(playback && blockedTrackId === playback.track.id);
     const loading = Boolean(activity.radio && playback &&
         (audioLoading?.trackId !== playback.track.id || audioLoading.loading));
     const preview = activity.participantStatus === "preview";
@@ -52,6 +58,24 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
         const entry = {...track, id: crypto.randomUUID()};
         setTracks((previous) => [...previous, entry]);
         return true;
+    }
+
+    function togglePlayback() {
+        if (listening && soundBlocked) {
+            audio.current?.enableSound();
+            return;
+        }
+        if (!radio.isHost || preparing) return;
+        if (listening) {
+            void radio.send({action: "pause"});
+            return;
+        }
+        // Invoke HTMLMediaElement.play within the click, before waiting for the room command.
+        const player = audio.current;
+        player?.enableSound();
+        void radio.send({action: "play"}).then((accepted) => {
+            if (!accepted && audio.current === player) player?.sync();
+        });
     }
 
     async function searchTracks(query: string, page = 1) {
@@ -124,7 +148,9 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
                 <MusicSideMenu onNavigate={closeSearch}/>
                 <main className="room-main">
                     <div className="room-route" hidden={searchResult !== null}>
-                        <RadioRoomContext.Provider value={radio}>{children}</RadioRoomContext.Provider>
+                        <RadioRoomContext.Provider value={{...radio, soundBlocked, togglePlayback}}>
+                            {children}
+                        </RadioRoomContext.Provider>
                     </div>
                     {searchResult && (
                         <SearchResults result={searchResult}
@@ -142,9 +168,10 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
             </div>
             <PlayerBar playback={playback} loading={loading}
                 clockOffsetMs={radio.clockOffsetMs} volume={volume} onVolumeChange={setVolume}>
-                {playback && activity.radio && <RadioAudioPlayer key={playback.track.id} playback={playback} clockOffsetMs={radio.clockOffsetMs}
+                {playback && activity.radio && <RadioAudioPlayer key={playback.track.id} ref={audio} playback={playback} clockOffsetMs={radio.clockOffsetMs}
                     roomToken={activity.radio.roomToken} volume={volume}
                     onLoadingChange={setAudioLoading}
+                    autoplayBlocked={soundBlocked} onAutoplayBlockedChange={onAutoplayBlockedChange}
                     onReady={(preparationId, duration) => radio.send({action: "ready", preparationId, duration})}
                     onEnded={(id, startedAt) => {
                         if (radio.isHost) void radio.send({action: "ended", id, startedAt});

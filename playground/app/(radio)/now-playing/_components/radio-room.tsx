@@ -18,7 +18,8 @@ export function RadioRoom() {
     const canPlay = Boolean(current || room?.queue.length);
     const preparing = Boolean(room?.playback?.preparationId);
     const canSkip = Boolean(room?.queue.length && room.queue.at(-1)?.id !== current?.id);
-    const playLabel = preparing ? "음원 준비 중" : playing ? "일시정지" : "재생";
+    const needsSound = playing && radio?.soundBlocked;
+    const playLabel = preparing ? "음원 준비 중" : needsSound ? "소리 켜기" : playing ? "일시정지" : "재생";
 
     return (
         <section className="radio-room" aria-labelledby="radio-room-title">
@@ -46,9 +47,9 @@ export function RadioRoom() {
                                     <SkipBack size={22} aria-hidden="true"/>
                                 </button>
                                 <button type="button" className="player-play" aria-label={playLabel} title={playLabel}
-                                        disabled={!isHost || !canPlay || preparing}
-                                        onClick={() => void radio?.send({action: playing ? "pause" : "play"})}>
-                                    {playing ? <Pause size={24} aria-hidden="true"/> :
+                                        disabled={!canPlay || preparing || (!isHost && !needsSound)}
+                                        onClick={radio?.togglePlayback}>
+                                    {playing && !needsSound ? <Pause size={24} aria-hidden="true"/> :
                                         <Play size={24} aria-hidden="true"/>}
                                 </button>
                                 <button type="button" aria-label="다음 곡" title="다음 곡" disabled={!isHost || !canSkip}

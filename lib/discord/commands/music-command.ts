@@ -23,7 +23,7 @@ export const musicCommand: DiscordCommand = {
         const button = new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel("BOBO Music 열기")
-            .setURL("https://music.boboclan.win/");
+            .setURL("https://music.boboclan.win/api/discord/web/login");
 
         await interaction.reply({
             content: "Discord 음성 채널에 입장한 뒤 BOBO Music에서 같은 채널의 라디오를 들을 수 있어요.",
