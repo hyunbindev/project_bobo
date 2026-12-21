@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { TrackPreview } from "@/components/music/track-entry";
 import { listDefaultTracks, updateDefaultTrack } from "@/lib/db/music/playlist-repository";
 import { webLogger } from "@/lib/logger";
+import { syncRadioAnnouncement, type RadioAnnouncement } from "@/lib/discord/radio-announcement";
 import { playbackPosition, type RadioCommand, type RadioPlayback, type RadioRoomState, type RoomTrack } from "./radio-room-types";
 
 type Room = {
@@ -12,6 +13,7 @@ type Room = {
     pending?: Promise<unknown>;
     emptyTimer?: ReturnType<typeof setTimeout>;
     previous?: RoomTrack[];
+    announcement?: RadioAnnouncement;
 };
 type Admission = { channelId: string; discordUserId: string; displayName?: string; avatarUrl?: string; expiresAt: number };
 const lifetime = 4 * 60 * 60 * 1000;
@@ -69,7 +71,10 @@ function scheduleEmptyRoomCleanup(room: Room) {
     const {channelId} = room.state;
     room.emptyTimer = setTimeout(() => {
         room.emptyTimer = undefined;
-        if (!room.listeners.size && !room.pending && rooms.get(channelId) === room) rooms.delete(channelId);
+        if (!room.listeners.size && !room.pending && rooms.get(channelId) === room) {
+            rooms.delete(channelId);
+            if (room.announcement) syncRadioAnnouncement(room.announcement, room.state, true);
+        }
     }, emptyRoomGraceMs);
     room.emptyTimer.unref?.();
 }
@@ -77,6 +82,7 @@ function scheduleEmptyRoomCleanup(room: Room) {
 function publishParticipants(room: Room) {
     room.state = {...room.state, hostUserId: room.participants.keys().next().value ?? null};
     for (const listener of room.listeners) listener(room.state);
+    if (room.listeners.size) syncRadioAnnouncement(room.announcement ??= {}, room.state);
 }
 
 function runRoomTask<T>(room: Room, work: () => Promise<T>) {
@@ -120,6 +126,7 @@ export function subscribeToRadioRoom(admission: Admission, listener: (state: Rad
                 const queue = tracks.map((track) => roomTrack(track, admission));
                 room.state = {...room.state, queue, playback: prepare(queue[0])};
                 for (const subscriber of room.listeners) subscriber(room.state);
+                if (room.listeners.size) syncRadioAnnouncement(room.announcement ??= {}, room.state);
             } catch {
                 webLogger.warn({event: "music.default_playlist_load_failed"}, "기본 재생목록을 불러오지 못했어요.");
             }
@@ -217,5 +224,6 @@ async function applyRadioCommand(room: Room, admission: Admission, command: Radi
     room.state = {...next, hostUserId: room.state.hostUserId, participants: room.state.participants,
         canGoBack: next.playback ? nextIndex > 0 : next.queue.length > 0};
     for (const listener of room.listeners) listener(room.state);
+    if (room.listeners.size) syncRadioAnnouncement(room.announcement ??= {}, room.state);
     return true;
 }

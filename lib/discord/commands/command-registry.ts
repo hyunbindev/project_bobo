@@ -2,6 +2,7 @@ import "server-only";
 
 import {
     MessageFlags,
+    type ButtonInteraction,
     type ChatInputCommandInteraction,
     type Interaction,
 } from "discord.js";
@@ -9,6 +10,9 @@ import {
 import type {DiscordCommandHandler} from "@/lib/discord/discord-command";
 import {discordCommands} from "@/lib/discord/discord-commands";
 import {discordLogger} from "@/lib/logger";
+import { handleRadioAnnouncementButton, radioAnnouncementButtonPattern } from "./music-command";
+
+type HandledInteraction = ChatInputCommandInteraction | ButtonInteraction;
 
 const commandHandlers = new Map<string, DiscordCommandHandler>(
     discordCommands.map((command) => [
@@ -25,10 +29,11 @@ const handledInteractions = (globalForInteractions.discordHandledInteractions ??
 const INTERACTION_RETENTION_MS = 15 * 60 * 1_000;
 
 /** Discord 이벤트를 명령별 handler로 전달하는 transport 계층이다. */
-export async function handleDiscordInteraction(interaction: Interaction) {
-    if (!interaction.isChatInputCommand()) {
-        return;
-    }
+export async function handleDiscordInteraction(event: Interaction) {
+    const command = event.isChatInputCommand() ? event : undefined;
+    const button = !command && event.isButton() && radioAnnouncementButtonPattern.test(event.customId) ? event : undefined;
+    const interaction = command ?? button;
+    if (!interaction) return;
 
     const now = Date.now();
     for (const [id, handledAt] of handledInteractions) {
@@ -41,7 +46,12 @@ export async function handleDiscordInteraction(interaction: Interaction) {
     handledInteractions.set(interaction.id, now);
 
     try {
-        const handler = commandHandlers.get(interaction.commandName);
+        if (button) {
+            await handleRadioAnnouncementButton(button);
+            return;
+        }
+        if (!command) return;
+        const handler = commandHandlers.get(command.commandName);
         if (!handler) {
             await interaction.reply({
                 content: "지원하지 않는 명령어입니다.",
@@ -49,7 +59,7 @@ export async function handleDiscordInteraction(interaction: Interaction) {
             });
             return;
         }
-        await handler(interaction);
+        await handler(command);
     } catch (error) {
         // 다른 봇 프로세스가 이미 응답했거나 만료된 경우 최초 응답을 재시도하지 않는다.
         if (logUnavailableInteraction(error, interaction)) return;
@@ -58,7 +68,7 @@ export async function handleDiscordInteraction(interaction: Interaction) {
             {
                 err: error,
                 event: "discord.command_failed",
-                commandName: interaction.commandName,
+                commandName: command?.commandName,
                 discordUserId: interaction.user.id,
                 guildId: interaction.guildId,
             },
@@ -74,31 +84,31 @@ export async function handleDiscordInteraction(interaction: Interaction) {
     }
 }
 
-function logUnavailableInteraction(error: unknown, interaction: ChatInputCommandInteraction) {
+function logUnavailableInteraction(error: unknown, interaction: HandledInteraction) {
     const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
     if (code !== 40060 && code !== 10062) return false;
     discordLogger.warn({
         event: "discord.interaction_response_unavailable",
         code,
         interactionId: interaction.id,
-        commandName: interaction.commandName,
+        commandName: "commandName" in interaction ? interaction.commandName : undefined,
         guildId: interaction.guildId,
     }, "Interaction already acknowledged or unavailable; no response retry");
     return true;
 }
 
-async function replyWithCommandError(interaction: ChatInputCommandInteraction) {
+async function replyWithCommandError(interaction: HandledInteraction) {
     const content = "명령 처리 중 오류가 발생했습니다. 잠시 후 다시 시도하십시오.";
 
     if (interaction.deferred) {
-        await interaction.editReply({content});
+        await interaction.editReply({ content });
         return;
     }
 
     if (interaction.replied) {
-        await interaction.followUp({content, flags: MessageFlags.Ephemeral});
+        await interaction.followUp({ content, flags: MessageFlags.Ephemeral});
         return;
     }
 
-    await interaction.reply({content, flags: MessageFlags.Ephemeral});
+    await interaction.reply({ content, flags: MessageFlags.Ephemeral});
 }

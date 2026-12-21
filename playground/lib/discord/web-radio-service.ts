@@ -9,7 +9,7 @@ export const webCookieOptions = {httpOnly: true, secure: true, sameSite: "lax", 
 export const webSessionSeconds = 4 * 60 * 60;
 
 type Identity = Pick<Extract<Awaited<ReturnType<typeof authenticateActivity>>, {ok: true}>, "user" | "avatar">;
-type WebSession = Identity & {expiresAt: number};
+type WebSession = Identity & {expiresAt: number; expectedChannelId?: string};
 const store = globalThis as typeof globalThis & {playgroundWebSessions?: Map<string, WebSession>};
 const sessions = store.playgroundWebSessions ??= new Map<string, WebSession>();
 
@@ -26,14 +26,14 @@ export function webRadioConfig() {
     return {clientId, guildId, botToken, callback};
 }
 
-export function createWebSession({user, avatar}: Identity, previousToken?: string) {
+export function createWebSession({user, avatar}: Identity, previousToken?: string, expectedChannelId?: string) {
     const now = Date.now();
     if (previousToken) sessions.delete(previousToken);
     for (const [token, session] of sessions) {
         if (session.expiresAt <= now) sessions.delete(token);
     }
     const token = randomUUID();
-    sessions.set(token, {user, avatar, expiresAt: now + webSessionSeconds * 1000});
+    sessions.set(token, {user, avatar, expectedChannelId, expiresAt: now + webSessionSeconds * 1000});
     return token;
 }
 
@@ -68,6 +68,10 @@ export async function joinWebRadio(session: WebSession, config: NonNullable<Retu
         if (userId !== user.discordUserId || !channelId || !/^\d{17,20}$/.test(channelId)) {
             return {...signedIn, error: "클랜 Discord 음성 채널에 입장한 뒤 다시 연결해 주세요."};
         }
+        if (session.expectedChannelId && channelId !== session.expectedChannelId) {
+            return {...signedIn, error: "방송이 열린 음성 채널에 입장한 뒤 다시 연결해 주세요."};
+        }
+        delete session.expectedChannelId;
         return {...signedIn, radio: {channelId, roomToken: admitRadioListener(channelId, userId, name, profile.avatarUrl)}};
     } catch {
         discordLogger.warn({event: "discord.web_voice_lookup_failed"}, "웹 라디오 음성 채널 조회 실패");

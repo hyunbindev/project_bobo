@@ -77,6 +77,21 @@ export function ActivitySessionProvider({children}: { children: ReactNode }) {
             const controller = new AbortController();
             async function connectWeb() {
                 try {
+                    // Let React discard a development-only effect before claiming a one-use ticket.
+                    await Promise.resolve();
+                    if (controller.signal.aborted) return;
+                    const location = new URL(window.location.href);
+                    const ticket = new URLSearchParams(location.hash.slice(1)).get("radio_ticket");
+                    let ticketFailed = false;
+                    if (ticket) {
+                        location.hash = "";
+                        window.history.replaceState(window.history.state, "", location);
+                        const redemption = await fetch("/api/discord/web/redeem", {
+                            method: "POST", headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({ticket}), signal: controller.signal,
+                        });
+                        ticketFailed = !redemption.ok;
+                    }
                     const response = await fetch("/api/discord/web/session", {method: "POST", signal: controller.signal});
                     if (!response.ok) throw new Error("웹 라디오에 연결하지 못했어요.");
                     const result = await response.json() as {
@@ -89,7 +104,8 @@ export function ActivitySessionProvider({children}: { children: ReactNode }) {
                     } else if (!result.user || !result.profile) {
                         const failed = new URLSearchParams(window.location.search).get("web_login") === "failed";
                         setSession({...initialSession, status: "웹 라디오", participantStatus: "ready", webAction: "login",
-                            radioError: failed ? "Discord 로그인에 실패했어요. 다시 로그인해 주세요." : "Discord로 로그인해 주세요."});
+                            radioError: ticketFailed ? "입장 링크를 사용할 수 없어요. Discord에서 /music을 다시 실행해 주세요."
+                                : failed ? "Discord 로그인에 실패했어요. 다시 로그인해 주세요." : "Discord로 로그인해 주세요."});
                     } else {
                         setSession({...initialSession, status: "웹 라디오", participantStatus: "ready",
                             user: result.user, profile: result.profile, radio: result.radio ?? null,
