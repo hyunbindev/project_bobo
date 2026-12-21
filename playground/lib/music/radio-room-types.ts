@@ -1,10 +1,12 @@
 import type { TrackEntry, TrackPreview } from "@/components/music/track-entry";
 
 export type RoomTrack = TrackEntry & { requestedBy: string; requestedByName?: string };
+export type RadioParticipant = {id: string; name: string; avatarUrl?: string};
 export type RadioPlayback = { track: RoomTrack; positionSeconds: number; startedAt: number | null; preparationId?: string };
 export type RadioRoomState = {
     channelId: string;
     hostUserId: string | null;
+    participants: RadioParticipant[];
     queue: RoomTrack[];
     playback: RadioPlayback | null;
     canGoBack: boolean;

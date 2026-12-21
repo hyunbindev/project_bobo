@@ -19,6 +19,15 @@ MUSIC_BOT_TOKEN은 서버 전용입니다.
 Activity에서 로그인하면 Playground가 확인한 Discord 계정 ID로 사용자를 등록하거나 조회합니다.
 로컬에서 로그인하기 전에 PLAYGROUND_DATABASE_URL을 설정하고 `npm run db:migrate`를 실행하세요.
 
+## 웹 라디오
+
+1. Discord Developer Portal에서 Music 앱의 **OAuth2 → Redirects**에 웹 콜백을 추가합니다. 로컬은 `https://localhost:3100/api/discord/web/callback`, 운영은 `https://music.boboclan.win/api/discord/web/callback`입니다.
+2. 해당 콜백을 `PLAYGROUND_WEB_REDIRECT_URI`에, 사용할 클랜 Discord 서버 ID를 `PLAYGROUND_WEB_GUILD_ID`에 설정합니다. 운영 환경에서는 두 값을 공용 `.env.production`에서 주입합니다.
+3. Music 앱의 봇이 해당 서버에 설치되어 있고 사용할 음성 채널에 연결할 권한이 있는지 확인합니다. 봇은 음성 채널에 직접 접속할 필요가 없습니다.
+4. 클랜 음성 채널에 입장하고 웹 주소에서 **Discord로 로그인**을 누릅니다. 웹과 Activity는 같은 채널의 대기열과 재생 상태를 공유합니다. 음성 채널을 바꾸면 페이지를 새로고침해 다시 연결합니다.
+
+웹 로그인 세션은 최대 4시간 유지되며 Playground 프로세스를 재시작하면 다시 로그인해야 합니다.
+
 ## 운영 배포
 
 `Playground CI / CD`는 `playground/**`, 공용 `.env.production.example` 또는 해당 워크플로 파일 변경을 `master` 대상 PR에서 검증합니다. `master`에 반영되면 기존 `production` SSH 설정을 사용하고, 기본 `/srv/project-bobo-playground` 체크아웃에서 검증한 커밋을 배포합니다. 처음 배포할 때 SSH 사용자가 체크아웃을 만들 수 있도록 상위 디렉터리 쓰기 권한이 필요합니다. 다른 경로는 GitHub 변수 `PLAYGROUND_DEPLOY_PATH`로 지정할 수 있습니다.

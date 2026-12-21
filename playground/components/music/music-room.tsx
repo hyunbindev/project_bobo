@@ -30,7 +30,8 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
     const preview = activity.participantStatus === "preview";
     const [tracks, setTracks] = useState<TrackEntry[]>([]);
     const queueTracks = radio.room?.queue.map((track) => {
-        const requester = activity.participants.find(({id}) => id === track.requestedBy);
+        const requester = activity.participants.find(({id}) => id === track.requestedBy)
+            ?? radio.room?.participants?.find(({id}) => id === track.requestedBy);
         return {...track, requestedByName: requester?.name ?? track.requestedByName, requestedByAvatarUrl: requester?.avatarUrl};
     }) ?? (preview ? tracks : []);
     const [searchResult, setSearchResult] = useState<SearchResult | null>(null);

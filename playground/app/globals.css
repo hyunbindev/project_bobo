@@ -60,6 +60,17 @@ a {
 .discord-profile-label { display: grid; min-width: 0; }
 .discord-profile-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.web-radio-action {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-text);
+    color: var(--color-canvas);
+    text-decoration: none;
+    text-align: center;
+}
+
 .room-body {
     position: relative;
     min-height: 0;
