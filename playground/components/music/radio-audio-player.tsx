@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useEffectEvent, useRef, useState} from "react";
+import {useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type Ref} from "react";
 import {playbackPosition, type RadioPlayback} from "@/lib/music/radio-room-types";
 
 type AudioSource = { trackId: string; src: string };
@@ -104,8 +104,11 @@ async function downloadAudioWithRefresh(source: AudioSource, roomToken: string, 
 }
 
 export type AudioLoadingState = { trackId: string; loading: boolean };
+export type RadioAudioControls = {enableSound: () => void; sync: () => void};
 
-export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, onReady, onEnded, onLoadingChange}: {
+export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volume, onReady, onEnded, onLoadingChange,
+                                    autoplayBlocked, onAutoplayBlockedChange}: {
+    ref: Ref<RadioAudioControls>;
     playback: RadioPlayback;
     clockOffsetMs: number;
     roomToken: string;
@@ -113,6 +116,8 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
     onReady: (preparationId: string, duration: number) => Promise<boolean>;
     onEnded: (id: string, startedAt: number) => void;
     onLoadingChange: (state: AudioLoadingState) => void;
+    autoplayBlocked: boolean;
+    onAutoplayBlockedChange: (trackId: string, blocked: boolean) => void;
 }) {
     const audio = useRef<HTMLAudioElement>(null);
     const playAttempt = useRef(0);
@@ -122,7 +127,6 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
     const [buffered, setBuffered] = useState<{ source: AudioSource; url: string } | null>(null);
     const [readyMediaUrl, setReadyMediaUrl] = useState<string>();
     const [failure, setFailure] = useState<{ trackId: string; message: string } | null>(null);
-    const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const trackId = playback.track.id;
     const activeSource = source?.trackId === trackId ? source : null;
@@ -143,7 +147,7 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
                 const nextSource = await requestAudioSource(trackId, roomToken, controller.signal);
                 if (!controller.signal.aborted) {
                     setFailure(null);
-                    setAutoplayBlocked(false);
+                    onAutoplayBlockedChange(trackId, false);
                     setSource(nextSource);
                 }
             } catch (error: unknown) {
@@ -158,7 +162,7 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
 
         void requestSource();
         return () => controller.abort();
-    }, [roomToken, trackId, attempt]);
+    }, [roomToken, trackId, attempt, onAutoplayBlockedChange]);
 
     useEffect(() => {
         if (!bufferRequest || bufferRequest !== activeSource) return;
@@ -186,9 +190,11 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
         if (audio.current) audio.current.volume = volume;
     }, [mediaUrl, volume]);
 
-    function align(force = false) {
+    function align(force = false, startFromGesture = false) {
         const element = audio.current;
-        if (!element || !activeSource || element.readyState < HTMLMediaElement.HAVE_METADATA) return;
+        if (!element || !activeSource) return;
+        const hasMetadata = element.readyState >= HTMLMediaElement.HAVE_METADATA;
+        if (!hasMetadata && !startFromGesture) return;
         const preparationId = playback.preparationId;
         if (preparationId) {
             if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && reportedPreparation.current !== preparationId) {
@@ -201,20 +207,22 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
         }
         const position = playbackPosition(playback, Date.now() + clockOffsetMs);
         const target = Number.isFinite(element.duration) ? Math.min(position, element.duration) : position;
-        if (playback.startedAt === null) {
+        if (playback.startedAt === null && !startFromGesture) {
             playAttempt.current++;
             element.pause();
             if (Math.abs(element.currentTime - target) > 0.5) element.currentTime = target;
             return;
         }
-        if (Math.abs(element.currentTime - target) > (force || element.paused ? 0.25 : 2.5)) element.currentTime = target;
+        if (hasMetadata && Math.abs(element.currentTime - target) > (force || element.paused ? 0.25 : 2.5)) {
+            element.currentTime = target;
+        }
         if (!element.paused || (autoplayBlocked && !force)) return;
         const id = ++playAttempt.current;
         void element.play().then(() => {
-            if (playAttempt.current === id && audio.current === element) setAutoplayBlocked(false);
+            if (playAttempt.current === id && audio.current === element) onAutoplayBlockedChange(trackId, false);
         }).catch((error: unknown) => {
             if (playAttempt.current !== id || audio.current !== element) return;
-            if (error instanceof DOMException && error.name === "NotAllowedError") setAutoplayBlocked(true);
+            if (error instanceof DOMException && error.name === "NotAllowedError") onAutoplayBlockedChange(trackId, true);
             else if (!(error instanceof DOMException && error.name === "AbortError")) {
                 reportMediaFailure(element, error instanceof DOMException ? error.name : undefined);
             }
@@ -235,6 +243,10 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
     }
 
     const sync = useEffectEvent(() => align());
+    useImperativeHandle(ref, () => ({
+        enableSound: () => align(true, true),
+        sync: () => align(true),
+    }));
     useEffect(() => {
         sync();
         const timer = window.setInterval(sync, 5000);
@@ -267,10 +279,6 @@ export function RadioAudioPlayer({playback, clockOffsetMs, roomToken, volume, on
                 <div className="radio-audio-status">
                     <p className="muted" role="status">{failureMessage}</p>
                     <button type="button" onClick={retry}>다시 시도</button>
-                </div>
-            ) : mediaUrl && autoplayBlocked && playback.startedAt !== null ? (
-                <div className="radio-audio-status">
-                    <button type="button" onClick={() => align(true)}>소리 켜기</button>
                 </div>
             ) : null}
         </>

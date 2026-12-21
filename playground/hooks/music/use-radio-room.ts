@@ -12,7 +12,10 @@ type RadioConnection = {
     send: (command: RadioCommand) => Promise<boolean>;
 };
 
-export const RadioRoomContext = createContext<RadioConnection | null>(null);
+export const RadioRoomContext = createContext<(RadioConnection & {
+    soundBlocked: boolean;
+    togglePlayback: () => void;
+}) | null>(null);
 
 export function useRadioRoom() {
     return useContext(RadioRoomContext);
