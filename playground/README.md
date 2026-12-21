@@ -28,6 +28,10 @@ Activity에서 로그인하면 Playground가 확인한 Discord 계정 ID로 사�
 
 웹 로그인 세션은 최대 4시간 유지되며 Playground 프로세스를 재시작하면 다시 로그인해야 합니다.
 
+운영에서 `/music` 일회용 링크를 활성화하려면 공용 `.env.production`에 최소 32자 길이의 무작위 `PLAYGROUND_WEB_LINK_SECRET`을 설정하고 메인 앱과 Playground를 재배포합니다. 메인 앱은 내부 Docker 주소의 Playground에 발급을 요청합니다. 링크는 2분 동안 한 번 사용할 수 있으므로 다른 사람에게 전달하지 마세요.
+
+라디오방이 열리면 Music 봇이 해당 음성 채널의 채팅에 참여 버튼을 올립니다. 공지를 올리려면 봇이 해당 채팅에 메시지를 보내고 임베드를 첨부할 수 있어야 합니다. 공지 ID는 방과 함께 메모리에 유지하며, 방이 비어 30초 뒤 정리되면 공지를 방송 종료 상태로 업데이트합니다.
+
 ## 운영 배포
 
 `Playground CI / CD`는 `playground/**`, 공용 `.env.production.example` 또는 해당 워크플로 파일 변경을 `master` 대상 PR에서 검증합니다. `master`에 반영되면 기존 `production` SSH 설정을 사용하고, 기본 `/srv/project-bobo-playground` 체크아웃에서 검증한 커밋을 배포합니다. 처음 배포할 때 SSH 사용자가 체크아웃을 만들 수 있도록 상위 디렉터리 쓰기 권한이 필요합니다. 다른 경로는 GitHub 변수 `PLAYGROUND_DEPLOY_PATH`로 지정할 수 있습니다.
