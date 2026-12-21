@@ -7,7 +7,7 @@ function failure(reason: AuthFailure, message: string) {
     return {ok: false as const, reason, message};
 }
 
-export async function authenticateActivity(code: string) {
+export async function authenticateActivity(code: string, web?: {redirectUri: string; verifier: string}) {
     const clientId = process.env.NEXT_PUBLIC_MUSIC_CLIENT_ID?.trim();
     const clientSecret = process.env.DISCORD_ACTIVITY_CLIENT_SECRET?.trim();
     if (!clientId || !clientSecret) {
@@ -20,6 +20,7 @@ export async function authenticateActivity(code: string) {
     let accessToken: string;
     let discordUserId: string;
     let nickname: string;
+    let avatar: string | null = null;
     try {
         const response = await fetch("https://discord.com/api/oauth2/token", {
             method: "POST",
@@ -28,6 +29,7 @@ export async function authenticateActivity(code: string) {
                 client_secret: clientSecret,
                 grant_type: "authorization_code",
                 code,
+                ...(web && {redirect_uri: web.redirectUri, code_verifier: web.verifier}),
             }),
             cache: "no-store",
             signal: AbortSignal.timeout(10000),
@@ -66,6 +68,8 @@ export async function authenticateActivity(code: string) {
             return failure("discord_unavailable", "Discord 계정 ID를 확인하지 못했어요.");
         }
         discordUserId = discordUser.id;
+        if ("avatar" in discordUser && typeof discordUser.avatar === "string" &&
+            /^(?:a_)?[a-f0-9]{32}$/i.test(discordUser.avatar)) avatar = discordUser.avatar;
         const displayName = "global_name" in discordUser && typeof discordUser.global_name === "string"
             ? discordUser.global_name.trim() : "";
         const username = "username" in discordUser && typeof discordUser.username === "string"
@@ -80,7 +84,7 @@ export async function authenticateActivity(code: string) {
     try {
         const user = await upsertDiscordUser(discordUserId, nickname);
         discordLogger.info({event: "discord.activity_account_saved"}, "Playground 계정 등록 또는 갱신 완료");
-        return {ok: true as const, accessToken, user};
+        return {ok: true as const, accessToken, user, avatar};
     } catch (error) {
         const details = error instanceof Error && "cause" in error ? error.cause : error;
         const code = typeof details === "object" && details !== null && "code" in details ? details.code : undefined;

@@ -30,6 +30,7 @@ type ActivitySession = {
     participants: Participant[];
     participantStatus: "preview" | "loading" | "ready" | "error";
     setRichPresence: ((activity: RichPresence) => void) | null;
+    webAction?: "login" | "retry";
 };
 
 const initialSession: ActivitySession = {
@@ -69,9 +70,42 @@ function reportActivityError(operation: string, error: unknown) {
 
 export function ActivitySessionProvider({children}: { children: ReactNode }) {
     const [session, setSession] = useState(initialSession);
+    const [webAttempt, setWebAttempt] = useState(0);
 
     useEffect(() => {
-        if (!new URLSearchParams(window.location.search).has("frame_id")) return;
+        if (!new URLSearchParams(window.location.search).has("frame_id")) {
+            const controller = new AbortController();
+            async function connectWeb() {
+                try {
+                    const response = await fetch("/api/discord/web/session", {method: "POST", signal: controller.signal});
+                    if (!response.ok) throw new Error("웹 라디오에 연결하지 못했어요.");
+                    const result = await response.json() as {
+                        enabled: boolean; user?: PlaygroundUser; profile?: Participant;
+                        radio?: ActivitySession["radio"]; error?: string;
+                    };
+                    if (controller.signal.aborted) return;
+                    if (!result.enabled) {
+                        setSession(initialSession);
+                    } else if (!result.user || !result.profile) {
+                        const failed = new URLSearchParams(window.location.search).get("web_login") === "failed";
+                        setSession({...initialSession, status: "웹 라디오", participantStatus: "ready", webAction: "login",
+                            radioError: failed ? "Discord 로그인에 실패했어요. 다시 로그인해 주세요." : "Discord로 로그인해 주세요."});
+                    } else {
+                        setSession({...initialSession, status: "웹 라디오", participantStatus: "ready",
+                            user: result.user, profile: result.profile, radio: result.radio ?? null,
+                            channelId: result.radio?.channelId ?? null, radioError: result.error ?? null,
+                            webAction: result.radio ? undefined : "retry"});
+                    }
+                } catch {
+                    if (!controller.signal.aborted) {
+                        setSession({...initialSession, status: "웹 라디오", participantStatus: "error",
+                            radioError: "웹 라디오에 연결하지 못했어요.", webAction: "retry"});
+                    }
+                }
+            }
+            void connectWeb();
+            return () => controller.abort();
+        }
         let active = true;
         let sdk: DiscordSDK | undefined;
         let receivedUpdate = false;
@@ -215,7 +249,15 @@ export function ActivitySessionProvider({children}: { children: ReactNode }) {
             tokenRequest.abort();
             sdk?.close(1000, "Unmount");
         };
-    }, []);
+    }, [webAttempt]);
 
-    return <ActivitySessionContext.Provider value={session}>{children}</ActivitySessionContext.Provider>;
+    return (
+        <ActivitySessionContext.Provider value={session}>
+            <WebRadioRetryContext.Provider value={() => setWebAttempt((count) => count + 1)}>
+                {children}
+            </WebRadioRetryContext.Provider>
+        </ActivitySessionContext.Provider>
+    );
 }
+
+export const WebRadioRetryContext = createContext<() => void>(() => {});

@@ -13,7 +13,7 @@ type Room = {
     emptyTimer?: ReturnType<typeof setTimeout>;
     previous?: RoomTrack[];
 };
-type Admission = { channelId: string; discordUserId: string; displayName?: string; expiresAt: number };
+type Admission = { channelId: string; discordUserId: string; displayName?: string; avatarUrl?: string; expiresAt: number };
 const lifetime = 4 * 60 * 60 * 1000;
 const emptyRoomGraceMs = 30_000;
 const queueLimit = 100;
@@ -24,13 +24,13 @@ const store = globalThis as typeof globalThis & {
 const rooms = store.playgroundRadioRooms ??= new Map<string, Room>();
 const admissions = store.playgroundRadioAdmissions ??= new Map<string, Admission>();
 
-export function admitRadioListener(channelId: string, discordUserId: string, displayName?: string) {
+export function admitRadioListener(channelId: string, discordUserId: string, displayName?: string, avatarUrl?: string) {
     const now = Date.now();
     for (const [key, admission] of admissions) {
         if (admission.expiresAt <= now) admissions.delete(key);
     }
     const token = randomUUID();
-    admissions.set(token, {channelId, discordUserId, displayName, expiresAt: now + lifetime});
+    admissions.set(token, {channelId, discordUserId, displayName, avatarUrl, expiresAt: now + lifetime});
     return token;
 }
 
@@ -49,7 +49,7 @@ export function currentRadioTrack(admission: Admission, trackId: string) {
 function roomFor(channelId: string) {
     let room = rooms.get(channelId);
     if (!room) {
-        room = {state: {channelId, hostUserId: null, queue: [], playback: null, canGoBack: false},
+        room = {state: {channelId, hostUserId: null, participants: [], queue: [], playback: null, canGoBack: false},
             listeners: new Set(), participants: new Map()};
         rooms.set(channelId, room);
     }
@@ -74,12 +74,9 @@ function scheduleEmptyRoomCleanup(room: Room) {
     room.emptyTimer.unref?.();
 }
 
-function updateRoomHost(room: Room) {
-    const hostUserId = room.participants.keys().next().value ?? null;
-    if (room.state.hostUserId === hostUserId) return false;
-    room.state = {...room.state, hostUserId};
+function publishParticipants(room: Room) {
+    room.state = {...room.state, hostUserId: room.participants.keys().next().value ?? null};
     for (const listener of room.listeners) listener(room.state);
-    return true;
 }
 
 function runRoomTask<T>(room: Room, work: () => Promise<T>) {
@@ -108,6 +105,12 @@ export function subscribeToRadioRoom(admission: Admission, listener: (state: Rad
     room.emptyTimer = undefined;
     room.listeners.add(listener);
     room.participants.set(discordUserId, (room.participants.get(discordUserId) ?? 0) + 1);
+    const participants = room.state.participants ?? [];
+    if (!participants.some(({id}) => id === discordUserId)) {
+        room.state = {...room.state, participants: [...participants, {
+            id: discordUserId, name: admission.displayName || "Discord 사용자", avatarUrl: admission.avatarUrl,
+        }]};
+    }
     if (!room.initialized) {
         room.initialized = true;
         if (!room.state.queue.length) void runRoomTask(room, async () => {
@@ -122,13 +125,16 @@ export function subscribeToRadioRoom(admission: Admission, listener: (state: Rad
             }
         });
     }
-    if (!updateRoomHost(room)) listener(room.state);
+    publishParticipants(room);
     return () => {
         if (!room.listeners.delete(listener)) return;
         const connections = room.participants.get(discordUserId) ?? 0;
         if (connections > 1) room.participants.set(discordUserId, connections - 1);
-        else room.participants.delete(discordUserId);
-        updateRoomHost(room);
+        else {
+            room.participants.delete(discordUserId);
+            room.state = {...room.state, participants: room.state.participants.filter(({id}) => id !== discordUserId)};
+            publishParticipants(room);
+        }
         scheduleEmptyRoomCleanup(room);
     };
 }
@@ -208,7 +214,8 @@ async function applyRadioCommand(room: Room, admission: Admission, command: Radi
         }
     }
     const nextIndex = next.queue.findIndex((track) => track.id === next.playback?.track.id);
-    room.state = {...next, hostUserId: room.state.hostUserId, canGoBack: next.playback ? nextIndex > 0 : next.queue.length > 0};
+    room.state = {...next, hostUserId: room.state.hostUserId, participants: room.state.participants,
+        canGoBack: next.playback ? nextIndex > 0 : next.queue.length > 0};
     for (const listener of room.listeners) listener(room.state);
     return true;
 }

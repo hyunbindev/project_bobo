@@ -40,7 +40,7 @@ export function useRadioConnection(admission: { channelId: string; roomToken: st
                         setError(null);
                     });
                     if (status === "expired") {
-                        if (!controller.signal.aborted) setError("라디오 연결이 만료됐어요. Activity를 다시 열어 주세요.");
+                        if (!controller.signal.aborted) setError("라디오 연결이 만료됐어요. 페이지를 다시 열어 주세요.");
                         return;
                     }
                 } catch {

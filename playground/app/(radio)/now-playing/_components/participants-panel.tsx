@@ -5,14 +5,16 @@ import Participant from "@/components/music/participant";
 
 export function ParticipantsPanel() {
   const session = useActivitySession();
-  const hostUserId = useRadioRoom()?.room?.hostUserId;
-  const participants = session.participants;
+  const room = useRadioRoom()?.room;
+  const hostUserId = room?.hostUserId;
+  const participants = new Map(room?.participants?.map((participant) => [participant.id, participant]));
+  for (const participant of session.participants) participants.set(participant.id, participant);
 
   return (
     <Card as="section" className="radio-participants" aria-label="참여자">
-      {participants.length > 0 ? (
-        <ul aria-label={`참여자 ${participants.length}명`} tabIndex={0}>
-          {participants.map(({ id, name, avatarUrl }) => (
+      {participants.size > 0 ? (
+        <ul aria-label={`참여자 ${participants.size}명`} tabIndex={0}>
+          {Array.from(participants.values(), ({ id, name, avatarUrl }) => (
             <li key={id}><Participant name={name} avatarUrl={avatarUrl} host={id === hostUserId}/></li>
           ))}
         </ul>
