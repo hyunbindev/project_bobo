@@ -1,6 +1,6 @@
 import "server-only";
 
-import { REST, Routes } from "discord.js";
+import { ApplicationCommandType, REST, Routes, type RESTGetAPIApplicationCommandsResult } from "discord.js";
 
 import { discordCommands } from "@/lib/discord/discord-commands";
 import { discordLogger } from "@/lib/logger";
@@ -47,14 +47,31 @@ async function performRegistration() {
   }
 
   const rest = new REST({ version: "10" }).setToken(token);
-
-
-  const definitions = discordCommands.map((command) =>
-    command.definition.toJSON(),
-  );
+  const commandsRoute = Routes.applicationCommands(applicationId);
 
   try {
-    await rest.put(Routes.applicationCommands(applicationId), {
+    const current = await rest.get(commandsRoute, {
+      query: new URLSearchParams({ with_localizations: "true" }),
+    }) as RESTGetAPIApplicationCommandsResult;
+    const existingEntryPoints = current.filter((command) => command.type === ApplicationCommandType.PrimaryEntryPoint);
+    const definitions = [
+      ...discordCommands.map((command) => command.definition.toJSON()),
+      // Discord rejects bulk updates that omit the Activity's existing entry point.
+      ...existingEntryPoints.map((command) => ({
+        id: command.id,
+        type: command.type,
+        name: command.name,
+        name_localizations: command.name_localizations,
+        description: command.description,
+        description_localizations: command.description_localizations,
+        default_member_permissions: command.default_member_permissions,
+        contexts: command.contexts,
+        integration_types: command.integration_types,
+        nsfw: command.nsfw,
+        handler: command.handler,
+      })),
+    ];
+    await rest.put(commandsRoute, {
       body: definitions,
     });
 
