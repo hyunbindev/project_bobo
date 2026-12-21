@@ -1,0 +1,143 @@
+name: Playground CI / CD
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'playground/**'
+      - '.env.production.example'
+      - '.github/workflows/ci-deploy-playground.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'playground/**'
+      - '.env.production.example'
+      - '.github/workflows/ci-deploy-playground.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: playground
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: playground_test
+          POSTGRES_USER: playground_test
+          POSTGRES_PASSWORD: ci-test-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U playground_test -d playground_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      PLAYGROUND_DATABASE_URL: postgresql://playground_test:ci-test-password@127.0.0.1:5432/playground_test
+      NEXT_PUBLIC_MUSIC_CLIENT_ID: '123456789012345678'
+      DISCORD_ACTIVITY_CLIENT_SECRET: ci-placeholder
+      DISCORD_ACTIVITY_BOT_TOKEN: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm exec -- next typegen
+      - run: npm run check
+      - run: npm test
+      - run: npm run db:migration-check
+      - name: Validate and build production containers
+        run: |
+          bash -n deploy.sh
+          docker compose --env-file ../.env.production.example config --quiet
+          docker compose --env-file ../.env.production.example build playground-migrate playground
+      - name: Apply migrations using the production image
+        run: docker run --rm --network host -e PLAYGROUND_DATABASE_URL bobo-playground-migrator:local
+      - name: Smoke test production image
+        run: |
+          image=bobo-playground:local
+          docker run --rm --entrypoint /opt/yt-dlp/bin/yt-dlp "$image" --version
+          container=$(docker run -d -p 127.0.0.1:3100:3100 "$image")
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          if ! curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:3100/api/health; then
+            docker logs "$container"
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:3100/terms >/dev/null
+          curl -fsS http://127.0.0.1:3100/privacy >/dev/null
+
+  deploy:
+    needs: validate
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    concurrency:
+      group: production-playground
+      cancel-in-progress: false
+    env:
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/project-bobo' }}
+      PLAYGROUND_DEPLOY_PATH: ${{ vars.PLAYGROUND_DEPLOY_PATH || '/srv/project-bobo-playground' }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - name: Install SSH password helper
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes sshpass
+      - name: Deploy Playground over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          : "${DEPLOY_HOST:?Set the DEPLOY_HOST secret}"
+          : "${DEPLOY_USER:?Set the DEPLOY_USER secret}"
+          : "${SSHPASS:?Set the DEPLOY_PASSWORD secret}"
+          printf -v remote_cmd 'bash -se -- %q %q %q' "$DEPLOY_PATH" "$PLAYGROUND_DEPLOY_PATH" "$DEPLOY_SHA"
+          sshpass -e ssh -p "$DEPLOY_PORT" \
+            -o PubkeyAuthentication=no \
+            -o PreferredAuthentications=password,keyboard-interactive \
+            -o StrictHostKeyChecking=accept-new \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$remote_cmd" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+          bobo_path=$(realpath -m -- "$1")
+          playground_path=$(realpath -m -- "$2")
+          deploy_sha=$3
+          if [[ $playground_path == "$bobo_path" || $playground_path == "$bobo_path/"* || $bobo_path == "$playground_path/"* ]]; then
+            echo "PLAYGROUND_DEPLOY_PATH must be a separate checkout." >&2
+            exit 1
+          fi
+          env_file="$bobo_path/.env.production"
+          if [[ ! -r $env_file ]]; then
+            echo "Create $env_file from the repository's .env.production.example before deploying." >&2
+            exit 1
+          fi
+          if [[ ! -e $playground_path ]]; then
+            origin_url=$(git -C "$bobo_path" remote get-url origin)
+            git clone --branch master --single-branch -- "$origin_url" "$playground_path"
+          fi
+          cd "$playground_path"
+          if ! git rev-parse --show-toplevel | grep -Fxq "$playground_path"; then
+            echo "Playground deployment directory must be the root of its checkout." >&2
+            exit 1
+          fi
+          git diff --quiet
+          git diff --cached --quiet
+          git fetch origin refs/heads/master:refs/remotes/origin/master
+          git merge-base --is-ancestor "$deploy_sha" origin/master
+          git checkout --detach "$deploy_sha"
+          bash playground/deploy.sh "$env_file"
+          REMOTE_SCRIPT

@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
     paths-ignore:
+      - 'playground/**'
+      - '.github/workflows/ci-deploy-playground.yml'
       - 'observability/**'
       - 'compose.observability.yaml'
       - '.github/workflows/deploy-observability.yml'
@@ -12,6 +14,8 @@ on:
   pull_request:
     branches: [master]
     paths-ignore:
+      - 'playground/**'
+      - '.github/workflows/ci-deploy-playground.yml'
       - 'observability/**'
       - 'compose.observability.yaml'
       - '.github/workflows/deploy-observability.yml'
