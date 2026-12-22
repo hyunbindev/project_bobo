@@ -77,6 +77,9 @@ function parseCommand(value: unknown): RadioCommand | null {
                 ? {action: "ended", id: value.id, startedAt: value.startedAt} : null;
         case "play": case "pause": case "next": case "previous":
             return {action: value.action};
+        case "set-repeat": case "set-shuffle":
+            return "enabled" in value && typeof value.enabled === "boolean"
+                ? {action: value.action, enabled: value.enabled} : null;
         default:
             return null;
     }

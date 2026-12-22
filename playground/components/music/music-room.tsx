@@ -161,6 +161,9 @@ export function PlaygroundLayout({children}: { children: ReactNode }) {
                 </main>
                 <RightSidebar>
                     <QueuePanel tracks={queueTracks} playback={playback}
+                        repeat={radio.room?.repeat ?? false} shuffle={radio.room?.shuffle ?? false}
+                        onRepeat={radio.isHost ? (enabled) => void radio.send({action: "set-repeat", enabled}) : undefined}
+                        onShuffle={radio.isHost ? (enabled) => void radio.send({action: "set-shuffle", enabled}) : undefined}
                         onRemove={radio.isHost || preview ? removeTrack : undefined}
                         onSelect={radio.isHost ? (id) => void radio.send({action: "select", id}) : undefined}
                         status={activity.radioError ?? radio.error ?? (!preview && !radio.room ? "라디오 방에 연결 중이에요." : null)}/>

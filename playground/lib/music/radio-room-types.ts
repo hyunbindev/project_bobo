@@ -10,6 +10,8 @@ export type RadioRoomState = {
     queue: RoomTrack[];
     playback: RadioPlayback | null;
     canGoBack: boolean;
+    repeat: boolean;
+    shuffle: boolean;
 };
 
 export type RadioCommand =
@@ -18,6 +20,7 @@ export type RadioCommand =
     | { action: "select"; id: string }
     | { action: "ready"; preparationId: string; duration?: number }
     | { action: "ended"; id: string; startedAt: number }
+    | { action: "set-repeat" | "set-shuffle"; enabled: boolean }
     | { action: "play" | "pause" | "next" | "previous" };
 
 export function playbackPosition(playback: RadioPlayback, now: number) {

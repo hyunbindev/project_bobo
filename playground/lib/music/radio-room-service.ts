@@ -13,6 +13,7 @@ type Room = {
     pending?: Promise<unknown>;
     emptyTimer?: ReturnType<typeof setTimeout>;
     previous?: RoomTrack[];
+    originalQueueOrder?: string[];
     announcement?: RadioAnnouncement;
 };
 type Admission = { channelId: string; discordUserId: string; displayName?: string; avatarUrl?: string; expiresAt: number };
@@ -51,7 +52,8 @@ export function currentRadioTrack(admission: Admission, trackId: string) {
 function roomFor(channelId: string) {
     let room = rooms.get(channelId);
     if (!room) {
-        room = {state: {channelId, hostUserId: null, participants: [], queue: [], playback: null, canGoBack: false},
+        room = {state: {channelId, hostUserId: null, participants: [], queue: [], playback: null, canGoBack: false,
+            repeat: true, shuffle: false},
             listeners: new Set(), participants: new Map()};
         rooms.set(channelId, room);
     }
@@ -104,6 +106,15 @@ function prepare(track: RoomTrack | undefined): RadioPlayback | null {
     return track ? {track, positionSeconds: 0, startedAt: null, preparationId: randomUUID()} : null;
 }
 
+function shuffledTracks(tracks: RoomTrack[]) {
+    const result = [...tracks];
+    for (let index = result.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [result[index], result[other]] = [result[other], result[index]];
+    }
+    return result;
+}
+
 export function subscribeToRadioRoom(admission: Admission, listener: (state: RadioRoomState) => void) {
     const room = roomFor(admission.channelId);
     const {discordUserId} = admission;
@@ -123,7 +134,11 @@ export function subscribeToRadioRoom(admission: Admission, listener: (state: Rad
             try {
                 const tracks = await listDefaultTracks(discordUserId, queueLimit);
                 if (room.state.hostUserId !== discordUserId || !tracks.length) return;
-                const queue = tracks.map((track) => roomTrack(track, admission));
+                let queue = tracks.map((track) => roomTrack(track, admission));
+                if (room.state.shuffle) {
+                    room.originalQueueOrder = queue.map(({id}) => id);
+                    queue = shuffledTracks(queue);
+                }
                 room.state = {...room.state, queue, playback: prepare(queue[0])};
                 for (const subscriber of room.listeners) subscriber(room.state);
                 if (room.listeners.size) syncRadioAnnouncement(room.announcement ??= {}, room.state);
@@ -165,7 +180,13 @@ async function applyRadioCommand(room: Room, admission: Admission, command: Radi
             if (queue.length >= queueLimit) return false;
             await updateDefaultTrack(admission.discordUserId, command.track, "add");
             const track = roomTrack(command.track, admission);
-            next = {...next, queue: [...queue, track], playback: playback ?? prepare(track)};
+            const insertion = next.shuffle
+                ? currentIndex + 1 + Math.floor(Math.random() * (queue.length - currentIndex))
+                : queue.length;
+            const updatedQueue = [...queue];
+            updatedQueue.splice(insertion, 0, track);
+            room.originalQueueOrder?.push(track.id);
+            next = {...next, queue: updatedQueue, playback: playback ?? prepare(track)};
             break;
         }
         case "remove": {
@@ -177,6 +198,7 @@ async function applyRadioCommand(room: Room, admission: Admission, command: Radi
                 track.requestedBy === removed.requestedBy && track.videoId === removed.videoId)) {
                 await updateDefaultTrack(admission.discordUserId, removed, "remove");
             }
+            if (room.originalQueueOrder) room.originalQueueOrder = room.originalQueueOrder.filter((id) => id !== removed.id);
             next = {...next, queue: remaining};
             break;
         }
@@ -207,13 +229,40 @@ async function applyRadioCommand(room: Room, admission: Admission, command: Radi
                 next = {...next, playback: {...playback, positionSeconds: playbackPosition(playback, now), startedAt: null}};
             }
             break;
+        case "set-repeat":
+            next = {...next, repeat: command.enabled};
+            break;
+        case "set-shuffle": {
+            if (Boolean(next.shuffle) === command.enabled) return true;
+            const upcoming = queue.slice(currentIndex + 1);
+            if (command.enabled) {
+                room.originalQueueOrder = queue.map(({id}) => id);
+            } else {
+                const order = new Map(room.originalQueueOrder?.map((id, index) => [id, index]));
+                upcoming.sort((first, second) =>
+                    (order.get(first.id) ?? queue.length) - (order.get(second.id) ?? queue.length));
+                room.originalQueueOrder = undefined;
+            }
+            next = {...next, shuffle: command.enabled,
+                queue: [...queue.slice(0, currentIndex + 1), ...(command.enabled ? shuffledTracks(upcoming) : upcoming)]};
+            break;
+        }
         case "ended":
             if (playback?.track.id !== command.id || playback.startedAt !== command.startedAt) return true;
             // Multiple listeners can report the same ending. Only the active playback can advance.
         // falls through
-        case "next":
-            next = {...next, playback: prepare(queue[currentIndex + 1])};
+        case "next": {
+            const upcoming = queue[currentIndex + 1];
+            let nextQueue = queue;
+            if (!upcoming && next.repeat && next.shuffle && queue.length > 1) {
+                nextQueue = shuffledTracks(queue);
+                if (nextQueue[0].id === playback?.track.id) {
+                    [nextQueue[0], nextQueue[1]] = [nextQueue[1], nextQueue[0]];
+                }
+            }
+            next = {...next, queue: nextQueue, playback: prepare(upcoming ?? (next.repeat ? nextQueue[0] : undefined))};
             break;
+        }
         case "previous": {
             const track = playback ? queue[currentIndex - 1] : queue.at(-1);
             if (track) next = {...next, playback: prepare(track)};
