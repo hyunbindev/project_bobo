@@ -10,7 +10,7 @@ import {
 import type {DiscordCommandHandler} from "@/lib/discord/discord-command";
 import {discordCommands} from "@/lib/discord/discord-commands";
 import {discordLogger} from "@/lib/logger";
-import { handleRadioAnnouncementButton, radioAnnouncementButtonPattern } from "./music-command";
+import { handleMusicButton, musicButtonPattern } from "./music-command";
 
 type HandledInteraction = ChatInputCommandInteraction | ButtonInteraction;
 
@@ -31,7 +31,7 @@ const INTERACTION_RETENTION_MS = 15 * 60 * 1_000;
 /** Discord 이벤트를 명령별 handler로 전달하는 transport 계층이다. */
 export async function handleDiscordInteraction(event: Interaction) {
     const command = event.isChatInputCommand() ? event : undefined;
-    const button = !command && event.isButton() && radioAnnouncementButtonPattern.test(event.customId) ? event : undefined;
+    const button = !command && event.isButton() && musicButtonPattern.test(event.customId) ? event : undefined;
     const interaction = command ?? button;
     if (!interaction) return;
 
@@ -47,7 +47,7 @@ export async function handleDiscordInteraction(event: Interaction) {
 
     try {
         if (button) {
-            await handleRadioAnnouncementButton(button);
+            await handleMusicButton(button);
             return;
         }
         if (!command) return;
