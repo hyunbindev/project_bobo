@@ -11,9 +11,42 @@ import {
 } from "discord.js";
 
 import type {DiscordCommand} from "@/lib/discord/discord-command";
+import {discordLogger} from "@/lib/logger";
 
 const launchButtonId = "bobo-radio:activity";
 const webButtonId = "bobo-radio:web";
+const linkLifetimeMs = 120_000;
+const interactionLifetimeMs = 15 * 60_000;
+const choices = new Map<string, {remove: () => Promise<unknown>; expiry: ReturnType<typeof setTimeout>}>();
+
+async function deletePrivateReply(remove: () => Promise<unknown>) {
+    try {
+        await remove();
+    } catch (error) {
+        const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+        if (code !== 10008 && code !== 10015) {
+            discordLogger.warn({event: "discord.music_reply_delete_failed", code},
+                "BOBO Music 비공개 메시지를 삭제하지 못했습니다.");
+        }
+    }
+}
+
+async function removeChoice(interaction: ButtonInteraction) {
+    if (!interaction.message.flags.has(MessageFlags.Ephemeral)) return;
+    const messageId = interaction.message.id;
+    const choice = choices.get(messageId);
+    if (!choice) return;
+    choices.delete(messageId);
+    clearTimeout(choice.expiry);
+    await deletePrivateReply(choice.remove);
+}
+
+function activityButton() {
+    return new ButtonBuilder()
+        .setCustomId(launchButtonId)
+        .setStyle(ButtonStyle.Primary)
+        .setLabel("Discord에서 실행");
+}
 
 async function requestRadioLink(interaction: ButtonInteraction, channelId?: string) {
     const endpoint = process.env.PLAYGROUND_WEB_ISSUER_URL?.trim();
@@ -60,10 +93,12 @@ export async function handleMusicButton(interaction: ButtonInteraction) {
             return;
         }
         await interaction.launchActivity();
+        await removeChoice(interaction);
         return;
     }
     if (interaction.customId === webButtonId) {
         await replyWithRadioLink(interaction);
+        await removeChoice(interaction);
         return;
     }
     const channelId = selection;
@@ -92,6 +127,9 @@ async function replyWithRadioLink(interaction: ButtonInteraction, channelId?: st
             : "일회용 링크를 발급하지 못했어요. 버튼을 누르면 Discord 로그인으로 연결돼요.",
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
     });
+    if (link) {
+        setTimeout(() => void deletePrivateReply(() => interaction.deleteReply()), linkLifetimeMs).unref();
+    }
 }
 
 export const musicCommand: DiscordCommand = {
@@ -103,18 +141,21 @@ export const musicCommand: DiscordCommand = {
         .setContexts(InteractionContextType.Guild),
 
     async execute(interaction) {
-        const activity = new ButtonBuilder()
-            .setCustomId(launchButtonId)
-            .setStyle(ButtonStyle.Primary)
-            .setLabel("Discord에서 실행");
         const web = new ButtonBuilder()
             .setCustomId(webButtonId)
             .setStyle(ButtonStyle.Secondary)
             .setLabel("웹 라디오 열기");
-        await interaction.reply({
+        const response = await interaction.reply({
             content: "BOBO Music을 어디에서 열까요?",
-            components: [new ActionRowBuilder<ButtonBuilder>().addComponents(activity, web)],
+            components: [new ActionRowBuilder<ButtonBuilder>().addComponents(activityButton(), web)],
             flags: MessageFlags.Ephemeral,
+            withResponse: true,
         });
+        const messageId = response.interaction.responseMessageId ?? response.resource?.message?.id;
+        if (messageId) {
+            const expiry = setTimeout(() => choices.delete(messageId), interactionLifetimeMs);
+            expiry.unref();
+            choices.set(messageId, {remove: () => interaction.deleteReply(), expiry});
+        }
     },
 };
