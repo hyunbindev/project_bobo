@@ -5,6 +5,7 @@ import Image from "next/image";
 import {useRadioRoom} from "@/hooks/music/use-radio-room";
 import {TrackThumbnail} from "@/components/music/track-card";
 import {SlidingTitle} from "@/components/music/sliding-title";
+import {activityThumbnailUrl} from "@/lib/music/thumbnail-url";
 import {ParticipantsPanel} from "./participants-panel";
 
 export function RadioRoom() {
@@ -15,6 +16,7 @@ export function RadioRoom() {
     const current = room?.playback?.track;
     const title = current?.title ?? current?.videoId ?? "재생 중인 곡 없음";
     const thumbnail = current && (current.thumbnail ?? `https://i.ytimg.com/vi/${current.videoId}/hqdefault.jpg`);
+    const backdrop = activityThumbnailUrl(thumbnail);
     const canPlay = Boolean(current || room?.queue.length);
     const preparing = Boolean(room?.playback?.preparationId);
     const canSkip = Boolean(room?.queue.length && room.queue.at(-1)?.id !== current?.id);
@@ -23,8 +25,8 @@ export function RadioRoom() {
 
     return (
         <section className="radio-room" aria-labelledby="radio-room-title">
-            {thumbnail && <div className="radio-stage-glow" aria-hidden="true">
-                <Image src={thumbnail} alt="" fill unoptimized/>
+            {backdrop && <div className="radio-stage-glow" aria-hidden="true">
+                <Image src={backdrop} alt="" fill unoptimized/>
             </div>}
             <div className="radio-stage">
                 <div className="radio-broadcast">
