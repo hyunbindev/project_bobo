@@ -19,7 +19,8 @@ export function RadioRoom() {
     const backdrop = activityThumbnailUrl(thumbnail);
     const canPlay = Boolean(current || room?.queue.length);
     const preparing = Boolean(room?.playback?.preparationId);
-    const canSkip = Boolean(room?.queue.length && room.queue.at(-1)?.id !== current?.id);
+    const canSkip = Boolean(room?.queue.length &&
+        (room.queue.at(-1)?.id !== current?.id || (room.repeat && room.queue.length > 1)));
     const needsSound = playing && radio?.soundBlocked;
     const playLabel = preparing ? "음원 준비 중" : needsSound ? "소리 켜기" : playing ? "일시정지" : "재생";
 
