@@ -3,6 +3,7 @@
 import {Music2} from "lucide-react";
 import Image from "next/image";
 import {useState} from "react";
+import {activityThumbnailUrl} from "@/lib/music/thumbnail-url";
 
 type TrackCardProps = {
     title: string;
@@ -13,16 +14,17 @@ type TrackCardProps = {
 
 export function TrackThumbnail({thumbnail, className}: { thumbnail?: string; className?: string }) {
     const [failedImage, setFailedImage] = useState<string>();
+    const src = activityThumbnailUrl(thumbnail);
 
     return (
             <span className={`track-card-thumbnail ${className ?? ""}`}>
-                {thumbnail && failedImage !== thumbnail ? (
+                {src && failedImage !== src ? (
                     <Image
-                        src={thumbnail}
+                        src={src}
                         alt=""
                         fill
                         unoptimized
-                        onError={() => setFailedImage(thumbnail)}
+                        onError={() => setFailedImage(src)}
                     />
                 ) : <Music2 aria-hidden="true" size={28}/>}
             </span>
