@@ -7,9 +7,11 @@ type AudioSource = { trackId: string; src: string };
 
 const maxBufferedAudioBytes = 24 * 1024 * 1024;
 const audioChunkBytes = 256 * 1024;
+const maxAudioRetries = 5;
+const maxRetryDelayMs = 4000;
 
 class AudioResponseError extends Error {
-    constructor(message: string, readonly code?: unknown) {
+    constructor(message: string, readonly status: number) {
         super(message);
     }
 }
@@ -28,7 +30,7 @@ async function requestAudioSource(trackId: string, roomToken: string, signal: Ab
         : null;
     if (!response.ok || !result?.src?.startsWith("/api/music/room/audio?ticket=")) {
         console.warn("[Radio audio] Source request failed", {trackId, status: response.status});
-        throw new AudioResponseError(result?.error ?? "음원 서버 응답을 확인하지 못했어요.");
+        throw new AudioResponseError(result?.error ?? "음원 서버 응답을 확인하지 못했어요.", response.status);
     }
     return {trackId, src: result.src};
 }
@@ -56,7 +58,6 @@ async function downloadAudio({trackId, src}: AudioSource, signal: AbortSignal) {
             const problem = !response.ok && type?.includes("application/json")
                 ? await response.json().catch(() => null) as {
                     error?: unknown;
-                    code?: unknown;
                     diagnostic?: unknown
                 } | null
                 : null;
@@ -67,7 +68,7 @@ async function downloadAudio({trackId, src}: AudioSource, signal: AbortSignal) {
                 diagnostic: problem?.diagnostic
             });
             if (!response.bodyUsed) await response.body?.cancel();
-            if (typeof problem?.error === "string") throw new AudioResponseError(problem.error, problem.code);
+            if (typeof problem?.error === "string") throw new AudioResponseError(problem.error, response.status);
             throw new Error("Invalid buffered audio response");
         }
         total = length;
@@ -89,18 +90,6 @@ async function downloadAudio({trackId, src}: AudioSource, signal: AbortSignal) {
         if (size !== end + 1) throw new Error("Incomplete audio chunk");
     } while (size < total);
     return new Blob(chunks, {type: contentType ?? ""});
-}
-
-async function downloadAudioWithRefresh(source: AudioSource, roomToken: string, signal: AbortSignal) {
-    const timedSignal = () => AbortSignal.any([signal, AbortSignal.timeout(20_000)]);
-    try {
-        return await downloadAudio(source, timedSignal());
-    } catch (error) {
-        if (!(error instanceof AudioResponseError) || error.code !== "audio_source_rejected") throw error;
-        signal.throwIfAborted();
-        const refreshed = await requestAudioSource(source.trackId, roomToken, timedSignal());
-        return downloadAudio(refreshed, timedSignal());
-    }
 }
 
 export type AudioLoadingState = { trackId: string; loading: boolean };
@@ -127,7 +116,8 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
     const [buffered, setBuffered] = useState<{ source: AudioSource; url: string } | null>(null);
     const [readyMediaUrl, setReadyMediaUrl] = useState<string>();
     const [failure, setFailure] = useState<{ trackId: string; message: string } | null>(null);
-    const [attempt, setAttempt] = useState(0);
+    const [attempt, setAttempt] = useState({retries: 0, delay: 0});
+    const failedAttempt = useRef<typeof attempt | null>(null);
     const trackId = playback.track.id;
     const activeSource = source?.trackId === trackId ? source : null;
     const buffering = Boolean(activeSource && bufferRequest === activeSource);
@@ -139,12 +129,33 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
         onLoadingChange({trackId, loading});
     }, [onLoadingChange, trackId, loading]);
 
+    function resetMedia() {
+        playAttempt.current++;
+        setSource(null);
+        setBufferRequest(null);
+        setBuffered(null);
+        setReadyMediaUrl(undefined);
+    }
+
+    function retryOrFail(message: string, permanentFailure = false) {
+        if (failedAttempt.current === attempt) return;
+        failedAttempt.current = attempt;
+        resetMedia();
+        if (permanentFailure || attempt.retries >= maxAudioRetries) {
+            setFailure({trackId, message});
+            return;
+        }
+        setAttempt({retries: attempt.retries + 1, delay: Math.min(500 * 2 ** attempt.retries, maxRetryDelayMs)});
+    }
+
+    const recoverFromRequest = useEffectEvent(retryOrFail);
     useEffect(() => {
         const controller = new AbortController();
 
         async function requestSource() {
             try {
-                const nextSource = await requestAudioSource(trackId, roomToken, controller.signal);
+                const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
+                const nextSource = await requestAudioSource(trackId, roomToken, signal);
                 if (!controller.signal.aborted) {
                     setFailure(null);
                     onAutoplayBlockedChange(trackId, false);
@@ -152,33 +163,32 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
                 }
             } catch (error: unknown) {
                 if (!controller.signal.aborted) {
-                    setFailure({
-                        trackId,
-                        message: error instanceof AudioResponseError ? error.message : "음원 서버에 연결하지 못했어요."
-                    });
+                    const permanent = error instanceof AudioResponseError && [400, 401, 403, 409].includes(error.status);
+                    recoverFromRequest(error instanceof AudioResponseError ? error.message : "음원 서버에 연결하지 못했어요.", permanent);
                 }
             }
         }
 
-        void requestSource();
-        return () => controller.abort();
+        const timer = window.setTimeout(() => void requestSource(), attempt.delay);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
     }, [roomToken, trackId, attempt, onAutoplayBlockedChange]);
 
     useEffect(() => {
         if (!bufferRequest || bufferRequest !== activeSource) return;
         const controller = new AbortController();
         let url: string | undefined;
-        void downloadAudioWithRefresh(bufferRequest, roomToken, controller.signal).then((blob) => {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
+        void downloadAudio(bufferRequest, signal).then((blob) => {
             if (controller.signal.aborted) return;
             url = URL.createObjectURL(blob);
             setBuffered({source: bufferRequest, url});
         }).catch((error: unknown) => {
             if (controller.signal.aborted) return;
             console.warn("[Radio audio] Buffered audio load failed", {trackId: bufferRequest.trackId});
-            setFailure({
-                trackId: bufferRequest.trackId,
-                message: error instanceof AudioResponseError ? error.message : "음원을 불러오지 못했어요.",
-            });
+            recoverFromRequest(error instanceof AudioResponseError ? error.message : "음원을 불러오지 못했어요.");
         });
         return () => {
             controller.abort();
@@ -230,6 +240,7 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
     }
 
     function reportMediaFailure(element: HTMLAudioElement, playError?: string) {
+        if (element !== audio.current || failedAttempt.current === attempt) return;
         const code = element.error?.code;
         console.warn("[Radio audio] Media playback failed", {trackId, code, playError, buffered: buffering});
         if (activeSource && !buffering) {
@@ -239,10 +250,18 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
         const message = code === MediaError.MEDIA_ERR_DECODE
             ? "브라우저에서 이 음원 형식을 읽지 못했어요."
             : "음원 스트림을 재생하지 못했어요.";
-        setFailure({trackId, message});
+        retryOrFail(message);
     }
 
     const sync = useEffectEvent(() => align());
+    const recoverFromMediaTimeout = useEffectEvent(() => {
+        if (audio.current) reportMediaFailure(audio.current, "TimeoutError");
+    });
+    useEffect(() => {
+        if (!mediaUrl || mediaUrl === readyMediaUrl) return;
+        const timer = window.setTimeout(recoverFromMediaTimeout, 20_000);
+        return () => window.clearTimeout(timer);
+    }, [mediaUrl, readyMediaUrl]);
     useImperativeHandle(ref, () => ({
         enableSound: () => align(true, true),
         sync: () => align(true),
@@ -254,11 +273,9 @@ export function RadioAudioPlayer({ref, playback, clockOffsetMs, roomToken, volum
     }, [mediaUrl, playback]);
 
     function retry() {
-        setSource(null);
-        setBufferRequest(null);
-        setBuffered(null);
+        resetMedia();
         setFailure(null);
-        setAttempt((previous) => previous + 1);
+        setAttempt({retries: 0, delay: 0});
     }
 
     return (
