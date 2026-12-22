@@ -71,6 +71,42 @@ a {
     text-align: center;
 }
 
+.web-radio-login {
+    width: min(400px, calc(100% - 32px));
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-cover);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.web-radio-login::backdrop {
+    background: rgb(0 0 0 / .7);
+}
+
+.web-radio-login h2 {
+    margin: 0;
+    font-size: var(--text-section);
+}
+
+.web-radio-login p {
+    margin: var(--space-2) 0 var(--space-6);
+    color: var(--color-text-muted);
+}
+
+.web-radio-login-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.web-radio-login-dismiss {
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+}
+
 .room-body {
     position: relative;
     min-height: 0;
