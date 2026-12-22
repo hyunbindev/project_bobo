@@ -20,6 +20,8 @@ function announcementBody(room: RadioRoomState, ended: boolean) {
         : `${host ? `DJ ${host} · ` : ""}청취자 ${participants.length}명`;
     const status = playback?.preparationId ? "음원 준비 중" : playback?.startedAt != null ? "지금 재생 중" : "일시정지";
     const track = playback?.track;
+    const webButton = {type: 2, style: ended ? 1 : 2, custom_id: `bobo-radio:${room.channelId}`,
+        label: ended ? "방송방 열기" : "웹으로 참여"};
     return JSON.stringify({
         allowed_mentions: {parse: []},
         embeds: [{
@@ -31,8 +33,10 @@ function announcementBody(room: RadioRoomState, ended: boolean) {
         }],
         components: [{
             type: 1,
-            components: [{type: 2, style: 1, custom_id: `bobo-radio:${room.channelId}`,
-                label: ended ? "방송방 열기" : "참여하기"}],
+            components: ended ? [webButton] : [
+                {type: 2, style: 1, custom_id: "bobo-radio:activity", label: "Discord에서 참여"},
+                webButton,
+            ],
         }],
     });
 }
