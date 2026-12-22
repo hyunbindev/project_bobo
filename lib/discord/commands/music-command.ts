@@ -8,14 +8,14 @@ import {
     MessageFlags,
     SlashCommandBuilder,
     type ButtonInteraction,
-    type ChatInputCommandInteraction,
 } from "discord.js";
 
 import type {DiscordCommand} from "@/lib/discord/discord-command";
 
-type MusicInteraction = ChatInputCommandInteraction | ButtonInteraction;
+const launchButtonId = "bobo-radio:activity";
+const webButtonId = "bobo-radio:web";
 
-async function requestRadioLink(interaction: MusicInteraction, channelId?: string) {
+async function requestRadioLink(interaction: ButtonInteraction, channelId?: string) {
     const endpoint = process.env.PLAYGROUND_WEB_ISSUER_URL?.trim();
     const secret = process.env.PLAYGROUND_WEB_LINK_SECRET?.trim();
     if (!endpoint || !secret || secret.length < 32) return null;
@@ -44,19 +44,38 @@ async function requestRadioLink(interaction: MusicInteraction, channelId?: strin
     }
 }
 
-export const radioAnnouncementButtonPattern = /^bobo-radio:(\d{17,20})$/;
+export const musicButtonPattern = /^bobo-radio:(activity|web|\d{17,20})$/;
 
-export async function handleRadioAnnouncementButton(interaction: ButtonInteraction) {
-    const channelId = interaction.customId.match(radioAnnouncementButtonPattern)?.[1];
+export async function handleMusicButton(interaction: ButtonInteraction) {
+    const selection = interaction.customId.match(musicButtonPattern)?.[1];
+    const voiceChannelId = interaction.guild?.voiceStates.cache.get(interaction.user.id)?.channelId;
+    if (interaction.customId === launchButtonId) {
+        if (!voiceChannelId || interaction.channelId !== voiceChannelId) {
+            await interaction.reply({
+                content: voiceChannelId
+                    ? `같은 라디오방에서 Activity를 열려면 <#${voiceChannelId}>의 채팅에서 /music을 실행해 주세요.`
+                    : "음성 채널에 입장한 뒤 해당 채널의 채팅에서 /music을 실행해 주세요.",
+                flags: MessageFlags.Ephemeral,
+            });
+            return;
+        }
+        await interaction.launchActivity();
+        return;
+    }
+    if (interaction.customId === webButtonId) {
+        await replyWithRadioLink(interaction);
+        return;
+    }
+    const channelId = selection;
     if (!channelId || channelId !== interaction.channelId ||
-        interaction.guild?.voiceStates.cache.get(interaction.user.id)?.channelId !== channelId) {
+        voiceChannelId !== channelId) {
         await interaction.reply({content: "방송이 열린 음성 채널에 먼저 입장해 주세요.", flags: MessageFlags.Ephemeral});
         return;
     }
     await replyWithRadioLink(interaction, channelId);
 }
 
-async function replyWithRadioLink(interaction: MusicInteraction, channelId?: string) {
+async function replyWithRadioLink(interaction: ButtonInteraction, channelId?: string) {
     await interaction.deferReply({flags: MessageFlags.Ephemeral});
     const link = await requestRadioLink(interaction, channelId);
     if (!link && channelId) {
@@ -79,9 +98,23 @@ export const musicCommand: DiscordCommand = {
     definition: new SlashCommandBuilder()
         .setName("music")
         .setNameLocalizations({ko: "음악"})
-        .setDescription("Open BOBO Music in your browser")
-        .setDescriptionLocalizations({ko: "브라우저에서 BOBO Music을 엽니다"})
+        .setDescription("Open BOBO Music in Discord or your browser")
+        .setDescriptionLocalizations({ko: "Discord나 브라우저에서 BOBO Music을 엽니다"})
         .setContexts(InteractionContextType.Guild),
 
-    execute: replyWithRadioLink,
+    async execute(interaction) {
+        const activity = new ButtonBuilder()
+            .setCustomId(launchButtonId)
+            .setStyle(ButtonStyle.Primary)
+            .setLabel("Discord에서 실행");
+        const web = new ButtonBuilder()
+            .setCustomId(webButtonId)
+            .setStyle(ButtonStyle.Secondary)
+            .setLabel("웹 라디오 열기");
+        await interaction.reply({
+            content: "BOBO Music을 어디에서 열까요?",
+            components: [new ActionRowBuilder<ButtonBuilder>().addComponents(activity, web)],
+            flags: MessageFlags.Ephemeral,
+        });
+    },
 };
