@@ -1,6 +1,7 @@
 import "server-only";
 
 import {boboKingCommand} from "@/lib/discord/commands/bobo-king-command";
+import {lierBotCommand} from "@/lib/discord/commands/lier-bot-command";
 import {musicCommand} from "@/lib/discord/commands/music-command";
 import {pingCommand} from "@/lib/discord/commands/ping-command";
 import {recentWinCommand} from "@/lib/discord/commands/recent-win-command";
@@ -16,4 +17,5 @@ export const discordCommands: readonly DiscordCommand[] = [
     recentWinCommand,
     registrationLinkCommand,
     musicCommand,
+    lierBotCommand,
 ];
