@@ -45,7 +45,7 @@ export const lierBotCommand: DiscordCommand = {
                 name: "클릭해서 결과를 확인하세요.",
                 value: isTruth ? "||** 삐빅… 진실입니다! **||" : "||** 삐빅… 거짓입니다! **||",
             })
-            .setFooter({text: "보보봇의 랜덤 판정"});
+            .setFooter({text: "최첨단 AI 구라 판별기 보보봇"});
 
         await interaction.reply({embeds: [embed]});
     }
