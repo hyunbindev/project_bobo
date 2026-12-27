@@ -40,10 +40,10 @@ export const lierBotCommand: DiscordCommand = {
             .setTitle("구라봇 판별결과")
             .addFields({
                 name: "판별할 발언",
-                value: `“${statement}”\n— ${target.displayName}`,
+                value: `“${statement}”\n — <@${target.id}> —`,
             }, {
-                name: "결과",
-                value: isTruth ? "||삐빅… 진실입니다!||" : "||삐빅… 거짓입니다!||",
+                name: "클릭해서 결과를 확인하세요.",
+                value: isTruth ? "||** 삐빅… 진실입니다! **||" : "||** 삐빅… 거짓입니다! **||",
             })
             .setFooter({text: "보보봇의 랜덤 판정"});
 
