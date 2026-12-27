@@ -31,7 +31,7 @@ export const lierBotCommand: DiscordCommand = {
         ),
 
     async execute(interaction) {
-        const isTruth = Math.random() < 0.85;
+        const isTruth = Math.random() < 0.2;
 
         const target = interaction.options.getUser("target-member", true);
         const statement = interaction.options.getString("statement", true);
