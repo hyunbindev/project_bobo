@@ -59,18 +59,23 @@ export async function joinWebRadio(session: WebSession, config: NonNullable<Retu
             headers: {Authorization: `Bot ${config.botToken}`},
             cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error",
         });
+
         if (response.status === 404) return {...signedIn, error: "클랜 Discord 음성 채널에 입장한 뒤 다시 연결해 주세요."};
+
         if (!response.ok) {
             discordLogger.warn({event: "discord.web_voice_lookup_failed", status: response.status}, "웹 라디오 음성 채널 조회 실패");
             return {...signedIn, error: "음성 채널을 확인하지 못했어요. 잠시 뒤 다시 연결해 주세요."};
         }
+
         const {channel_id: channelId, user_id: userId} = await response.json() as {channel_id?: string; user_id?: string};
         if (userId !== user.discordUserId || !channelId || !/^\d{17,20}$/.test(channelId)) {
             return {...signedIn, error: "클랜 Discord 음성 채널에 입장한 뒤 다시 연결해 주세요."};
         }
+
         if (session.expectedChannelId && channelId !== session.expectedChannelId) {
             return {...signedIn, error: "방송이 열린 음성 채널에 입장한 뒤 다시 연결해 주세요."};
         }
+
         delete session.expectedChannelId;
         return {...signedIn, radio: {channelId, roomToken: admitRadioListener(channelId, userId, name, profile.avatarUrl)}};
     } catch {
